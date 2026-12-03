@@ -1367,13 +1367,13 @@ document.querySelectorAll('.chkpane').forEach(p=>p.addEventListener('mousedown',
 /* ================= keyboard ================= */
 document.addEventListener('keydown',e=>{
   const ime=e.isComposing||e.keyCode===229||e.key==='Process';
-  // 「=」で R1/R2 の入力窓を切替。日本語入力ON中でも物理キーで判定する
+  // 「=」または「¥」で R1/R2 の入力窓を切替。日本語入力ON中でも物理キーで判定する
   // (JISキーボード: Shift + 「-」キー / USキーボード: 「=」キー)
-  const isEq=e.key==='='||e.key==='＝'||(ime&&((e.code==='Minus'&&e.shiftKey)||(e.code==='Equal'&&!e.shiftKey)));
+  const isEq=e.key==='='||e.key==='＝'||e.key==='¥'||e.key==='￥'||e.key==='\\'||e.code==='IntlYen'||(ime&&((e.code==='Minus'&&e.shiftKey)||(e.code==='Equal'&&!e.shiftKey)));
   if(isEq&&!fkEdit&&!modalOpen()&&!(document.activeElement&&/^(wpm|pitch)$/.test(document.activeElement.className))){
     e.preventDefault(); setFocus(radios[1-focusIdx],true);
     // 日本語入力が「＝」を入力欄に残した場合に取り除く
-    setTimeout(()=>radios.forEach(r=>{for(const f of [r.f.call,r.f.zone]){const v=f.value.replace(/[=＝]/g,''); if(v!==f.value)f.value=v;}}),0);
+    setTimeout(()=>radios.forEach(r=>{for(const f of [r.f.call,r.f.zone]){const v=f.value.replace(/[=＝¥￥\\]/g,''); if(v!==f.value)f.value=v;}}),0);
     return;
   }
   if(ime)return; // 日本語入力の変換確定Enterなどは無視
