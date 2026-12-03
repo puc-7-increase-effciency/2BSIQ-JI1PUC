@@ -1,0 +1,1413 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2BSIQ Trainer</title>
+<style>
+:root{
+  --desk:#0f0f10; --win:#2b2b2d; --border:#48484c; --title:#1c1c1e; --title-fg:#a8a8ad; --title-act:#0e5a9c; --title-act-fg:#ffffff;
+  --menu:#232325; --menu-fg:#cfcfd4; --menu-hov:#094771;
+  --fg:#e4e4e8; --muted:#9a9aa2;
+  --in-bg:#121214; --in-fg:#f4f4f4; --in-b:#5a5a60; --in-focus:#2f8fe0; --call-focus-bg:#16202c;
+  --btn:#3a3a3e; --btn-b:#56565c; --btn-fg:#e6e6ea; --btn-hov:#46464c; --btn-hovb:#2f8fe0; --btn-act:#1d4f7c;
+  --grid-bg:#1a1a1c; --grid-head:#29292c; --grid-line:#2c2c30; --grid-alt:#1e1e21;
+  --freq:#5cc8ff; --rx:#22b33f; --tx:#e03030; --q:#e09a00; --ok:#6fd36f; --err:#ff6b6b; --dupe:#d02020;
+  --font:"Segoe UI",Tahoma,"Hiragino Kaku Gothic ProN","Meiryo",sans-serif;
+  --mono:Consolas,Menlo,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--desk);font:12px var(--font);color:var(--fg)}
+#desk{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:6px;padding:6px;height:100vh}
+.win{background:var(--win);border:1px solid var(--border);box-shadow:0 4px 16px rgba(0,0,0,.6);display:flex;flex-direction:column;min-width:0;min-height:0}
+.titlebar{display:flex;align-items:center;height:24px;padding:0 0 0 8px;background:var(--title);color:var(--title-fg);user-select:none;flex:none}
+.titlebar .ttl{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.titlebar .wb{display:flex;height:100%}
+.titlebar .wb i{font-style:normal;width:36px;display:flex;align-items:center;justify-content:center;font-size:11px}
+.win.act>.titlebar,.entry.focus>.titlebar{background:var(--title-act);color:var(--title-act-fg)}
+.entry.focus{border-color:var(--title-act)}
+.menubar{display:flex;align-items:center;gap:2px;height:22px;padding:0 4px;background:var(--menu);color:var(--menu-fg);border-bottom:1px solid #111;flex:none}
+.menubar>span.m{padding:2px 7px;cursor:default}
+.menubar>span.m:hover{background:var(--menu-hov)}
+.statusbar{display:flex;gap:10px;height:22px;align-items:center;padding:0 6px;border-top:1px solid #111;background:var(--menu);color:var(--menu-fg);flex:none;white-space:nowrap;overflow:hidden}
+.statusbar .st-msg{flex:1;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono)}
+button{font:12px var(--font);background:var(--btn);border:1px solid var(--btn-b);color:var(--btn-fg);padding:2px 8px;cursor:pointer}
+button:hover:not(:disabled){background:var(--btn-hov);border-color:var(--btn-hovb)}
+button:active:not(:disabled){background:var(--btn-act)}
+button:disabled{color:#66666c}
+button.on{background:#1d4f7c;border-color:#2f8fe0;color:#fff}
+input,select{color-scheme:dark}
+select,input[type=text],input[type=number]{font:12px var(--font);background:var(--in-bg);color:var(--in-fg);border:1px solid var(--in-b);padding:2px 4px}
+/* main bar */
+.mainbar .menubar{height:30px;gap:8px}
+.mainbar .sep{width:1px;height:18px;background:#4a4a50}
+.mainbar .kv{display:flex;gap:4px;align-items:center}
+.mainbar b.big{font:bold 15px var(--mono);color:#fff}
+.muted{color:var(--muted)}
+#bStart{font-weight:bold;min-width:84px}
+#bStart.run{background:#5a1c1c;border-color:#e03030}
+/* entry windows */
+.entries{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.freqrow{display:flex;align-items:center;gap:8px;padding:5px 8px 2px;flex-wrap:wrap}
+.freq{font:bold 16px var(--mono);color:var(--freq)}
+.rlabel{color:var(--muted)}
+.spacer{flex:1}
+.spd{display:flex;align-items:center;gap:2px}
+.spd button{padding:0 5px;height:22px;font-size:10px}
+.spd input{width:44px;height:22px;text-align:center;font:bold 13px var(--mono)}
+.ind{display:inline-block;min-width:30px;text-align:center;padding:1px 4px;border:1px solid #555;background:#3a3a3e;color:#77777c;font-weight:bold;font-size:11px}
+.ind.on.rx{background:var(--rx);border-color:#0d7a22;color:#fff}
+.ind.on.tx{background:var(--tx);border-color:#8a0000;color:#fff}
+.ind.q{background:var(--q);border-color:#8a5a00;color:#fff}
+.fields{display:flex;gap:6px;padding:2px 8px 6px;align-items:flex-end}
+.fld{display:flex;flex-direction:column}
+.fld label{font-size:11px;color:var(--muted);padding-left:1px}
+.fld input,.fld ascii-field{font:bold 22px Arial,Helvetica,sans-serif;height:36px;border:1px solid var(--in-b);padding:0 5px;background:var(--in-bg);color:var(--in-fg);text-transform:uppercase;outline:none;min-width:0}
+.fld input:focus,.fld ascii-field:focus{border-color:var(--in-focus);box-shadow:inset 0 0 0 1px var(--in-focus)}
+.fcall{flex:3;position:relative}.fcall input,.fcall ascii-field{width:100%}
+/* Check で完全一致した（実在局の一覧にある）コールに付く赤いチェック */
+.fcall .chkmark{position:absolute;right:8px;bottom:0;height:36px;line-height:36px;font:bold 22px Arial,sans-serif;color:#ff3030;pointer-events:none;display:none}
+.fcall .chkmark.on{display:block}
+.fcall ascii-field{padding-right:30px}
+.fsnt,.frcv{flex:1}.fsnt input,.frcv input{width:100%;color:#9a9aa2}
+.fzone{flex:1.3}.fzone input,.fzone ascii-field{width:100%}
+.entry.focus .fcall ascii-field,.entry.focus .fzone ascii-field{background:var(--call-focus-bg)}
+.fkeys{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;padding:0 8px 2px}
+.cmds{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:2px 8px 6px}
+.fkeys button{color:#ffd400}
+.rxctl{display:flex;align-items:center;gap:3px}
+.rxctl input{width:52px;height:22px;text-align:center;font:bold 12px var(--mono)}
+.rxctl select{height:22px}
+.rxctl input[type=range]{width:80px;height:auto;padding:0;accent-color:#2f8fe0}
+.fkeys button,.cmds button{height:24px;padding:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-info.dupe{color:#fff;background:var(--dupe);padding:0 6px;font-weight:bold}
+/* lower */
+.lower{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:6px;min-height:0}
+/* Check Window (パーシャルチェック) */
+.chkpane{flex:1;display:flex;flex-direction:column;min-height:0}
+.chkpane+.chkpane{border-top:2px solid #1a1a1c}
+.chkhead{padding:3px 6px;background:var(--grid-head);color:var(--menu-fg);border-bottom:1px solid #444;font:12px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:4px solid transparent}
+.chkhead b{color:#fff;margin-right:6px}
+.chkpane.focus .chkhead{border-left-color:var(--rx);background:#2c3a2c}
+.chklist{flex:1;overflow:auto;background:var(--grid-bg);min-height:0;padding:4px;display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px 10px;font:bold 13px var(--mono)}
+.chklist span{cursor:pointer;color:#dcdcdc;padding:0 2px}
+.chklist span:hover{background:#2f6fb0;color:#fff}
+.chklist span.exact{color:#fff;background:#2a5a2a}
+.chklist span.dupe{color:var(--err)}
+.chklist .more{color:var(--muted);font-weight:normal;cursor:default}
+.chklist .more:hover{background:none;color:var(--muted)}
+.logwrap{flex:1;overflow:auto;background:var(--grid-bg);min-height:0}
+table.log{border-collapse:collapse;width:100%;font:12px var(--mono)}
+table.log th{position:sticky;top:0;background:var(--grid-head);color:var(--menu-fg);border-bottom:1px solid #444;border-right:1px solid #3a3a3e;font:12px var(--font);text-align:left;padding:3px 6px;font-weight:normal}
+table.log td{padding:2px 6px;border-bottom:1px solid var(--grid-line);border-right:1px solid var(--grid-line);white-space:nowrap}
+table.log tr:nth-child(even) td{background:var(--grid-alt)}
+table.log td.c{font-weight:bold;color:#fff}
+table.log tr.err td{color:var(--err)}
+table.log tr.err td.chk{font-weight:bold}
+table.log td.chk.ok{color:var(--ok)}
+.info{overflow:auto}
+.info .sec{padding:6px 8px;border-bottom:1px solid #1a1a1c}
+.info h4{margin:0 0 4px;font-size:12px;font-weight:bold;color:var(--menu-fg)}
+table.sum{border-collapse:collapse;width:100%;background:var(--grid-bg)}
+table.sum th,table.sum td{border:1px solid #3a3a3e;padding:2px 6px;text-align:right}
+table.sum th{background:var(--grid-head);font-weight:normal;color:var(--menu-fg)}
+table.sum th:first-child,table.sum td:first-child{text-align:left}
+table.sum tr.tot td{font-weight:bold;background:#242427}
+.rates{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:13px}
+.rates b{font:bold 14px var(--mono);color:#fff}
+.so2r{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.so2r .rbox{border:1px solid #3a3a3e;background:var(--grid-bg);padding:4px 6px}
+.so2r .rbox .n{font-weight:bold}
+.so2r .rbox .s{font:12px var(--mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* modal */
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+.mbg.open{display:flex}
+.dlg{width:min(600px,100%);max-height:90vh}
+.dlg .body,.pop .body{padding:10px 14px;overflow:auto}
+.foot{display:flex;justify-content:flex-end;gap:6px;padding:8px 14px;border-top:1px solid #1a1a1c}
+.foot button{min-width:72px;height:26px}
+.form{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center}
+.form input[type=text],.form input[type=number],.form select{font-size:13px;width:100%}
+/* 半角英数字専用の入力欄（日本語入力が働かない） */
+ascii-field{display:flex;align-items:center;overflow:hidden;white-space:pre;cursor:text;background:var(--in-bg);color:var(--in-fg);border:1px solid var(--in-b);padding:0 4px;outline:none;min-width:0;user-select:none}
+.form ascii-field{font:13px var(--font);height:24px;width:100%}
+ascii-field:focus{border-color:var(--in-focus);box-shadow:inset 0 0 0 1px var(--in-focus)}
+ascii-field.sel span[data-i]{background:#2f6fb0;color:#fff}
+ascii-field .caret{display:inline-block;width:0;height:1.05em;border-left:2px solid currentColor;margin-right:-2px;animation:afblink 1s steps(1) infinite}
+@keyframes afblink{50%{opacity:0}}
+.form .full{grid-column:1/-1}
+.form fieldset{border:1px solid var(--border);margin:4px 0;padding:6px 8px}
+.form legend{padding:0 4px;color:var(--menu-fg)}
+table.dist{border-collapse:collapse;width:100%}
+table.dist th{font-weight:normal;color:var(--muted);text-align:left;padding:2px 4px}
+table.dist td{padding:2px 4px}
+table.dist td.ex{font-family:var(--mono);color:#e0c060;white-space:nowrap}
+table.dist input[type=number]{width:70px}
+table.dist button{padding:0 6px;height:22px}
+.distfoot{display:flex;gap:10px;align-items:center;margin-top:4px}
+#sDistSum.bad{color:var(--err)}
+.hint{color:var(--muted);font-size:11px;line-height:1.5}
+.hint code{font-family:var(--mono);color:#e0c060}
+.help table{border-collapse:collapse;width:100%}
+.help td{border-bottom:1px solid #3a3a3e;padding:3px 6px;vertical-align:top}
+.help td:first-child{white-space:nowrap;font-weight:bold;font-family:var(--mono);color:#e0c060}
+.help p{margin:6px 0;line-height:1.5}
+.result{font-size:14px}
+.result td{padding:3px 10px}
+.result td:last-child{text-align:right;font:bold 15px var(--mono);color:#fff}
+/* F-key context popup */
+.pop{position:fixed;z-index:20;width:360px;display:none}
+.pop.open{display:flex}
+.pop .ttl{font-weight:bold}
+@media (max-width:900px){
+  #desk{height:auto}
+  .entries,.lower{grid-template-columns:1fr}
+  .logwrap{max-height:50vh}
+}
+</style>
+</head>
+<body>
+<div id="desk">
+  <div class="win mainbar act">
+    <div class="titlebar"><span class="ttl">2BSIQ Trainer - <span id="tMy"></span> - <span id="tContest"></span> CW (Practice)</span><span class="wb"><i>&#8211;</i><i>&#9744;</i><i>&#10005;</i></span></div>
+    <div class="menubar">
+      <button id="bStart">&#9654; Start</button>
+      <button id="bMute" title="自局サイドトーンのミュート (Alt+M)">&#128266; Sidetone</button>
+      <button id="bAlt" title="R1/R2 交互CQ (Alt+Q)">&#8644; Alt CQ</button>
+      <button id="bSettings">Config…</button>
+      <button id="bHelp">Help</button>
+      <span class="sep"></span>
+      <span class="kv">Contest <select id="contestSel"></select></span>
+      <span class="sep"></span>
+      <span class="kv" title="同時に呼んでくる最大局数">Pile max <select id="pileSel"></select></span>
+      <span class="sep"></span>
+      <span class="kv">Time left <b class="big" id="tLeft">--:--</b></span>
+      <span class="sep"></span>
+      <span class="kv">Audio <b id="audMode">Stereo</b> <span class="muted">(` で切替)</span></span>
+    </div>
+  </div>
+
+  <div class="entries" id="entries"></div>
+
+  <div class="lower">
+    <div class="win">
+      <div class="titlebar"><span class="ttl">Log - QSOs</span><span class="wb"><i>&#8211;</i><i>&#9744;</i><i>&#10005;</i></span></div>
+      <div class="logwrap" id="logwrap">
+        <table class="log"><thead><tr><th>#</th><th>Time</th><th>Call</th><th>Band</th><th>Freq</th><th>Snt</th><th>Rcv</th><th id="thExch">Exch</th><th>Rad</th><th>Check</th></tr></thead><tbody id="logbody"></tbody></table>
+      </div>
+    </div>
+    <div class="win">
+      <div class="titlebar"><span class="ttl">Check</span><span class="wb"><i>&#8211;</i><i>&#9744;</i><i>&#10005;</i></span></div>
+      <div class="chkpane" data-r="0"><div class="chkhead"></div><div class="chklist"></div></div>
+      <div class="chkpane" data-r="1"><div class="chkhead"></div><div class="chklist"></div></div>
+    </div>
+    <div class="win">
+      <div class="titlebar"><span class="ttl">Info - Score / Rate / SO2R</span><span class="wb"><i>&#8211;</i><i>&#9744;</i><i>&#10005;</i></span></div>
+      <div class="info">
+        <div class="sec"><h4>Score Summary</h4><table class="sum" id="sumtbl"></table></div>
+        <div class="sec"><h4>Rate</h4><div class="rates" id="rates"></div></div>
+        <div class="sec"><h4>SO2R</h4><div class="so2r" id="so2r"></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- F-key right-click editor -->
+<div class="win pop" id="fkPop">
+  <div class="titlebar"><span class="ttl" id="fkPopTtl">F1</span></div>
+  <div class="body"><div class="form">
+    <label>表示名</label><ascii-field id="fk-label" nocase maxlength="16"></ascii-field>
+    <label>送信内容</label><ascii-field id="fk-text" maxlength="80"></ascii-field>
+    <label>動作</label><select id="fk-kind"></select>
+    <div class="hint full">マクロ: <code>{MYCALL}</code> 自局 / <code>{HISCALL}</code> Call欄 / <code>{EXCH}</code> 自局ナンバー(コンテストに応じて Zone または 都府県支庁No+電力) / <code>{WIPE}</code> 送信後に入力欄クリア<br>
+    速度: <code>&lt;JI1PUC&gt; TEST</code> → 囲んだ中だけ +2 WPM / <code>&gt;TU&lt;</code> → 囲んだ中だけ −2 WPM（<code>&lt;&lt; &gt;&gt;</code> で +4。全角＜＞も可）<br>「動作」は相手局がどう反応するかを決めます。</div>
+  </div></div>
+  <div class="foot"><button id="fkDef">Default</button><span style="flex:1"></span><button id="fkSend">Send</button><button id="fkCancel">Cancel</button><button id="fkOk">OK</button></div>
+</div>
+
+<!-- Settings -->
+<div class="mbg" id="mSettings"><div class="win dlg">
+  <div class="titlebar"><span class="ttl">Configurer</span></div>
+  <div class="body"><div class="form">
+    <label>My Call</label><ascii-field id="s-mycall" allow="A-Z0-9/" maxlength="12"></ascii-field>
+    <label>コンテスト</label><select id="s-contest"></select>
+    <label>My CQ Zone (CQ WW)</label><input type="number" id="s-myzone" min="1" max="40">
+    <label>My 都府県支庁No (ALL JA)</label><ascii-field id="s-jano" allow="0-9" maxlength="3"></ascii-field>
+    <label>My 空中線電力 (ALL JA)</label><select id="s-pwr"><option value="P">P (5W以下)</option><option value="L">L (10W以下)</option><option value="M">M (100W以下)</option><option value="H">H (100W超)</option></select>
+    <label>&lt; &gt; / &gt; &lt; の速度変化 (±WPM)</label><input type="number" id="s-step" min="1" max="20">
+    <label>CW速度 R1 / R2 (WPM)</label><span style="display:flex;gap:6px"><input type="number" id="s-w1" min="10" max="60"><input type="number" id="s-w2" min="10" max="60"></span>
+    <fieldset class="full sd"><legend>相手局のCW速度（何％の局をどの速度にするか）</legend>
+      <table class="dist"><thead><tr><th>割合 %</th><th>速度の決め方</th><th>値</th><th>R1 / R2 での速度</th><th></th></tr></thead><tbody id="s-dist"></tbody></table>
+      <div class="distfoot"><button id="sDistAdd" type="button">＋ 行を追加</button><span class="hint" id="sDistSum"></span></div>
+    </fieldset>
+    <label>パイル時の最小周波数間隔 (Hz)</label><input type="number" id="s-sep" min="0" max="300" step="5">
+    <label>練習時間 (分)</label><input type="number" id="s-dur" min="1" max="240">
+    <label>パイルの最大局数</label><input type="number" id="s-pile" min="1" max="10">
+    <label>呼ばれ具合 (1CQあたり平均局数)</label><input type="number" id="s-act" min="0.2" max="5" step="0.1">
+    <label>Alt CQ 送信間隔 (ms)</label><input type="number" id="s-gap" min="0" max="3000" step="50">
+    <label>Alt CQ 再CQ待ち (秒)<br><span class="hint">片方が交信中で交代できない時、空いている側でCQを繰り返すまでの時間</span></label><input type="number" id="s-rep" min="0.5" max="10" step="0.1">
+    <label>送信終了でその窓へ入力を移す</label><span><input type="checkbox" id="s-follow"></span>
+    <label>ノイズ R1</label><input type="range" id="s-n1" min="0" max="1" step="0.05">
+    <label>ノイズ R2</label><input type="range" id="s-n2" min="0" max="1" step="0.05">
+    <label>受信ピッチ R1 / R2 (Hz)</label><span style="display:flex;gap:6px"><input type="number" id="s-p1" min="300" max="1000" step="10"><input type="number" id="s-p2" min="300" max="1000" step="10"></span>
+    <label>CWフィルター幅 R1 / R2 (Hz)</label><span style="display:flex;gap:6px"><input type="number" id="s-b1" min="50" max="2400" step="50"><input type="number" id="s-b2" min="50" max="2400" step="50"></span>
+    <label>受信信号の音量</label><input type="range" id="s-sig" min="0.2" max="2" step="0.05">
+    <label>サイドトーン音量</label><input type="range" id="s-side" min="0" max="1" step="0.05">
+    <label>マスター音量</label><input type="range" id="s-vol" min="0" max="1" step="0.05">
+    <div class="hint full">F1〜F12の送信内容は、各ボタンを右クリックして編集します。</div>
+  </div></div>
+  <div class="foot"><button id="sDefault">Default</button><span style="flex:1"></span><button id="sCancel">Cancel</button><button id="sOk">OK</button></div>
+</div></div>
+
+<!-- Help -->
+<div class="mbg" id="mHelp"><div class="win dlg">
+  <div class="titlebar"><span class="ttl">Help - 操作方法</span></div>
+  <div class="body help">
+    <p>左右2台の無線機でCQを出し、片方の送信中にもう片方を聞いてQSOを進める練習です。音声は <b>R1 = 左耳 / R2 = 右耳</b>。送信は同時に1台だけで、もう片方の送信中に押したメッセージは<b>待機(Q)</b>し、送信終了後に続けて送出されます。</p>
+    <p><b>Alt CQ</b> はON/OFFの切替ボタンです（押しても練習は始まりません）。ONの状態でF1かEnterでCQを出すと、空いている(Call欄が空の)無線機でR1→R2→R1…と交互にCQを出し続けます。Call欄に入力するとその無線機のCQは止まり、QSOが終わると再開します。交互の順番が来た時にCall欄が中途半端なコール（JI1P、JI1? など）のままなら、自動で <b>JI1P?</b> と聞き返します（これも交互送信の1回として扱います）。</p>
+    <p><b>送信が終わると、その無線機の窓に入力が移ります</b>（呼んできた局をすぐ打ち込めます）。ただし今まさに入力中の時、新しいコールを打ちかけで未送信の時、<b>ナンバー入力画面で相手のナンバーを待っている時</b>は移りません（ログした後に移ります）。Configで無効化できます。</p>
+    <table>
+      <tr><td>Enter</td><td>ESM：Call空→CQ / Call入力済→コール+ナンバー / ナンバー入力済→TU送出してログ</td></tr>
+      <tr><td>&lt; &gt; / &gt; &lt;</td><td>Fキーの送信内容で &lt;…&gt; は囲んだ中だけ +2 WPM、&gt;…&lt; は −2 WPM。例: &lt;JI1PUC&gt; TEST (変化量はConfig)</td></tr>
+      <tr><td>CQ WW</td><td>コールを入れると cty.dat からゾーンが自動で入る（推測値）</td></tr><tr><td>ALL JA</td><td>ナンバー欄に 都府県支庁No+電力 を入力 (例: 10H, 101M)。実在局のコールを入れると都府県支庁Noが自動で入る（推測値なので聞いて直す）。電力は自分で入力</td></tr>
+      <tr><td>Alt+Q</td><td>Alt CQ (交互CQ) ON/OFF</td></tr>
+      <tr><td>= / Pause</td><td>入力先の無線機を切替</td></tr>
+      <tr><td>Alt+← / Alt+→</td><td>入力先を R1 / R2 へ</td></tr>
+      <tr><td>PageUp / PageDown</td><td>入力先無線機のCW速度 +2 / −2 WPM</td></tr>
+      <tr><td>`</td><td>受信音声：Stereo → Focus(入力先のみ) → Mono</td></tr>
+      <tr><td>F1〜F12</td><td>メッセージ送出 (Macは fn+F、または Option+1〜0)。<b>右クリックで内容を編集</b></td></tr>
+      <tr><td>Alt+W</td><td>Wipe(入力欄クリア)</td></tr>
+      <tr><td>Esc</td><td>送信停止(待機中も破棄)</td></tr>
+      <tr><td>Space / Tab</td><td>Call ⇔ ナンバー欄 の移動</td></tr>
+      <tr><td>Ctrl+Enter</td><td>送信せずにログ</td></tr>
+    </table>
+    <p>コールに <b>?</b> を含めてEnter (例: JA1?) で部分コール問い合わせ。コールを間違えると相手が正しいコール付きで返してきます。ログのCheck欄に正誤が出ます。</p>
+    <p><b>Check ウィンドウ</b>: Call 欄に2文字以上入れると、その文字を含む実在局（日本: 総通の局一覧、DX: master.scp）と交信済み局を一覧表示します（? は任意の1文字）。緑＝完全一致、赤＝このバンドで交信済み。クリックで Call 欄に入ります。</p>
+  </div>
+  <div class="foot"><button id="hClose">Close</button></div>
+</div></div>
+
+<!-- Result -->
+<div class="mbg" id="mResult"><div class="win dlg">
+  <div class="titlebar"><span class="ttl">Session Result</span></div>
+  <div class="body"><table class="result" id="resTbl"></table></div>
+  <div class="foot"><button id="rClose">OK</button></div>
+</div></div>
+
+<script src="jacalls.js"></script>
+<script src="dxdata.js"></script>
+<script>
+'use strict';
+/* ================= constants & settings ================= */
+const BANDS={'160m':1825,'80m':3525,'40m':7025,'20m':14025,'15m':21025,'10m':28025};
+const KIND_OPTS=[['CQ','CQ / 自局コール（新しい局が呼ぶ）'],['EXCH','ナンバー送出（相手がナンバーを返す）'],['TU','TU（QSO終了→次の局が呼ぶ）'],
+  ['HISCALL','相手コールのみ（相手がコールを返す）'],['QM','? （コール再送を要求）'],['AGN','AGN? / ZN?（ナンバー再送を要求）'],
+  ['B4','QSO B4（相手は去る）'],['OTHER','その他（相手は反応しない）']];
+const DEF_FKEYS=[
+  {label:'Cq',text:'{MYCALL} TEST',kind:'CQ'},{label:'Exch',text:'5NN {EXCH}',kind:'EXCH'},{label:'Tu',text:'TU {MYCALL}',kind:'TU'},
+  {label:'{MYCALL}',text:'{MYCALL}',kind:'CQ'},{label:'His Call',text:'{HISCALL}',kind:'HISCALL'},{label:'QSO B4',text:'QSO B4 TU',kind:'B4'},
+  {label:'?',text:'?',kind:'QM'},{label:'Agn?',text:'AGN?',kind:'AGN'},{label:'Zn?',text:'ZN?',kind:'AGN'},
+  {label:'Tu',text:'TU',kind:'TU'},{label:'Rpt Exch',text:'{EXCH} {EXCH}',kind:'OTHER'},{label:'Wipe',text:'{WIPE}',kind:'OTHER'}];
+const BW_OPTS=[100,150,200,250,300,400,500,800,1200,2400];
+const DEF={contest:'CQWW',myCall:'JA1ZZZ',myZone:25,jaNo:'10',power:'H',speedStep:2,
+  wpm:[28,28],duration:10,
+  // 相手局の速度分布: w=割合(%), mode: pct=自分の速度の% / rel=自分の速度±WPM / abs=固定WPM
+  speedDist:[{w:30,mode:'pct',v:90},{w:50,mode:'pct',v:100},{w:20,mode:'pct',v:115}],
+  minSep:50,maxPile:4,cqRepeat:1.5,activity:1.6,altGap:0,focusFollow:true,noise:[0.4,0.4],pitch:[600,650],
+  bw:[250,250],sigLevel:1,sideMute:false,sidetone:0.5,volume:0.9,bands:['40m','20m'],fkeys:DEF_FKEYS};
+const SKEY='bsiq-trainer.settings.v2';
+function clone(o){return JSON.parse(JSON.stringify(o));}
+function loadSettings(){
+  const s=clone(DEF);
+  try{const j=JSON.parse(localStorage.getItem(SKEY)||'null');
+    if(j){Object.assign(s,j);
+      if(!Array.isArray(s.wpm)||s.wpm.length!==2)s.wpm=DEF.wpm.slice();
+      if(!Array.isArray(s.bw)||s.bw.length!==2)s.bw=DEF.bw.slice();
+      if(!s.stepV3){s.speedStep=2; s.stepV3=true;}
+      if(typeof s.noise==='number')s.noise=[s.noise,s.noise];
+      if(!Array.isArray(s.noise)||s.noise.length!==2)s.noise=DEF.noise.slice();
+      if(!Array.isArray(s.pitch)||s.pitch.length!==2)s.pitch=DEF.pitch.slice();
+      if(!Array.isArray(s.fkeys)||s.fkeys.length!==12)s.fkeys=clone(DEF_FKEYS);}
+  }catch(e){}
+  return s;
+}
+function saveSettings(){try{localStorage.setItem(SKEY,JSON.stringify(S));}catch(e){}}
+let S=loadSettings();
+
+const MORSE={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..',
+ '0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.','/':'-..-.','?':'..--..','=':'-...-',',':'--..--','.':'.-.-.-'};
+
+/* ================= callsign generator ================= */
+/* ---- DX 局: master.scp の実在コール (dxdata.js / make_dxdata.py から生成) ----
+   ゾーンは cty.dat から求める (ctyZone)。米国・カナダは cty.dat に既定ゾーンしか無いのでコールの数字で決める */
+const CTY=window.CTY||{p:{},x:{}};
+const DX_LIST=(window.SCP||'').split(' ').filter(Boolean);
+const DX_SET=new Set(DX_LIST);
+if(!DX_LIST.length)setTimeout(()=>alert('dxdata.js が読み込めませんでした。index.html と同じフォルダに置いてください。'),0);
+const AREA_ZONE={U:{1:5,2:5,3:5,4:5,6:3,7:3,0:4,5:4,8:4,9:4},C:{1:5,2:2,3:4,4:4,5:4,6:4,7:3,8:1,9:5,0:5}};
+const CTY_SKIP=new Set(['P','M','MM','AM','QRP','A','B','LH','R','J']);
+function ctyBase(call){ // 移動表記を外す: W1AW/6→W6AW, W1AW/KH6→KH6, JI1PUC/P→JI1PUC
+  const parts=call.split('/').filter(x=>x&&!CTY_SKIP.has(x));
+  if(!parts.length)return call;
+  const main=parts.reduce((m,x)=>x.length>m.length?x:m);
+  const rest=parts.filter(x=>x!==main);
+  if(rest.length)return /^\d$/.test(rest[0])?main.replace(/\d/,rest[0]):rest[0];
+  return main;
+}
+// CQ ゾーン（不明なら null）。make_dxdata.py の zone_of() と同じ規則
+function ctyZone(call){
+  if(!call)return null;
+  if(CTY.x[call]!=null)return CTY.x[call];
+  const b=ctyBase(call);
+  for(let i=b.length;i>0;i--){
+    const z=CTY.p[b.slice(0,i)];
+    if(z!=null){if(AREA_ZONE[z]){const d=b.match(/\d/); return d?AREA_ZONE[z][d[0]]:5;} return z;}
+  }
+  return null;
+}
+const rand=(a,b)=>a+Math.random()*(b-a);
+const randi=(a,b)=>Math.floor(rand(a,b+1));
+/* ---- ALL JA: 都府県支庁ナンバー (エリア別) ---- */
+const JA_AREAS={1:['10','11','12','13','14','15','16','17'],2:['18','19','20','21'],3:['22','23','24','25','26','27'],
+  4:['31','32','33','34','35'],5:['36','37','38','39'],6:['40','41','42','43','44','45','46','47','48'],7:['02','03','04','05','06','07'],
+  8:['101','102','103','104','105','106','107','108','109','110','111','112','113','114'],9:['28','29','30'],0:['08','09']};
+const JA_NO=new Set(Object.values(JA_AREAS).flat());
+const NO_AREA={}; for(const [a,l] of Object.entries(JA_AREAS))for(const n of l)NO_AREA[n]=a; // ナンバー→エリア番号
+const pickA=a=>a[Math.floor(Math.random()*a.length)];
+function pickW(list){let x=Math.random()*list.reduce((s,p)=>s+p[1],0);for(const p of list){x-=p[1];if(x<=0)return p[0];}return list[0][0];}
+/* ---- 実在の日本の局 (jacalls.js / allstations.csv から生成) ----
+   JA_LIST: 全コール、JA_MAP: コール→都府県支庁No */
+const JA_LIST=[], JA_MAP=new Map();
+for(const [no,s] of Object.entries(window.JA_DB||{}))for(const c of s.split(' ')){JA_LIST.push(c); JA_MAP.set(c,no);}
+if(!JA_LIST.length)setTimeout(()=>alert('jacalls.js が読み込めませんでした。index.html と同じフォルダに置いてください。'),0);
+const pickJA=()=>pickA(JA_LIST);
+function genJA(){
+  // ナンバーは一覧（JCCから求めた都府県支庁No）どおり。Exchange Guess と一致する。
+  // 5% は移動運用: 別のエリアから運用し、コールに「/エリア番号」を付けて、そのエリアのナンバーを送る（例: JI1PUC/3 25M）
+  let call=pickJA(), no=JA_MAP.get(call);
+  if(Math.random()<0.05){
+    const home=NO_AREA[no], a=pickA(Object.keys(JA_AREAS).filter(k=>k!==home));
+    call+='/'+a; no=pickA(JA_AREAS[a]);
+  }
+  return {call,exch:no+pickW([['H',25],['M',45],['L',15],['P',15]])};
+}
+/* ---- contests ---- */
+const CONTESTS={
+  CQWW:{name:'CQ WW DX Contest',short:'CQ WW',exLabel:'Zone',maxLen:2,
+    gen(){const s=genDX();return {call:s.call,exch:String(s.zone)};},
+    my:()=>String(S.myZone),
+    clean:v=>v.replace(/\D/g,'').slice(0,2),
+    valid:v=>{const z=parseInt(v,10);return z>=1&&z<=40;},
+    norm:v=>String(parseInt(v,10)),
+    mult:x=>x, multLabel:'Zones', hint:'Zone is invalid (1-40)'},
+  ALLJA:{name:'ALL JA Contest',short:'ALL JA',exLabel:'Nr+Pwr',maxLen:4,
+    gen:genJA,
+    my:()=>S.jaNo+S.power,
+    clean:v=>v.toUpperCase().replace(/[^0-9PLMH]/g,'').slice(0,4),
+    valid:v=>/^\d{2,3}[PLMH]$/.test(v)&&JA_NO.has(v.slice(0,-1)),
+    norm:v=>v.toUpperCase(),
+    mult:x=>x.replace(/[A-Z]/g,''), multLabel:'Mults', hint:'Exch is invalid (例: 10H, 101M)'}
+};
+const CT=()=>CONTESTS[S.contest]||CONTESTS.CQWW;
+function genDX(){
+  // 約15%は日本の局（jacalls.js）、残りは master.scp の DX 局。ゾーンは cty.dat どおり（Exchange Guess と一致）
+  if(Math.random()<0.15)return {call:pickJA(),zone:25};
+  const call=pickA(DX_LIST);
+  return {call,zone:ctyZone(call)};
+}
+
+/* ================= helpers ================= */
+const $=s=>document.querySelector(s);
+// 全角（＜＞、ＪＩ１ＰＵＣ、｛｝など）を半角にそろえる
+const half=s=>String(s||'').normalize('NFKC');
+const clean=s=>half(s).toUpperCase().replace(/[^A-Z0-9\/?]/g,'');
+
+/* ================= 半角英数字専用の入力欄 <ascii-field> =================
+   通常の<input>は日本語入力(IME)が働いて全角や日本語が入ってしまうため、
+   テキスト編集できない要素にキー入力を自前で処理し、半角ASCIIだけを受け付ける。
+   日本語入力がONでも、押した物理キーから半角文字を割り出して入力する。 */
+const CODE_CH={Slash:['/','?'],Minus:['-','-'],Equal:['=','='],Period:['.','>'],Comma:[',','<'],Space:[' ',' '],
+  BracketLeft:['[','{'],BracketRight:[']','}'],Semicolon:[';',':'],Quote:["'",'"'],Backslash:['\\','|'],IntlYen:['\\','|'],IntlRo:['\\','_']};
+function codeChar(e){
+  const c=e.code||'';
+  let m=/^Key([A-Z])$/.exec(c); if(m)return e.shiftKey?m[1]:m[1].toLowerCase();
+  m=/^(?:Digit|Numpad)(\d)$/.exec(c); if(m)return e.shiftKey&&c.startsWith('Digit')?'':m[1];
+  const t=CODE_CH[c]; return t?t[e.shiftKey?1:0]:'';
+}
+class AsciiField extends HTMLElement{
+  constructor(){super(); this._v=''; this._c=0; this._all=false; this.maxLength=64; this._allow=/[ -~]/; this._upper=true;}
+  connectedCallback(){
+    if(this._init)return; this._init=true;
+    this.tabIndex=0; this.setAttribute('role','textbox');
+    const al=this.getAttribute('allow'); if(al)this._allow=new RegExp('['+al+']');
+    const ml=this.getAttribute('maxlength'); if(ml)this.maxLength=+ml;
+    this._upper=!this.hasAttribute('nocase');
+    this.addEventListener('keydown',e=>this._key(e));
+    this.addEventListener('paste',e=>{e.preventDefault(); const t=(e.clipboardData||window.clipboardData).getData('text'); if(this._all){this._v='';this._c=0;this._all=false;} this._ins(t)||this._render();});
+    this.addEventListener('mousedown',e=>this._click(e));
+    this.addEventListener('dblclick',()=>this.select());
+    this.addEventListener('focus',()=>this._render());
+    this.addEventListener('blur',()=>{this._all=false; this._render();});
+    this._render();
+  }
+  get value(){return this._v;}
+  set value(v){this._v=this._filter(v); this._c=this._v.length; this._all=false; this._render();}
+  get selectionStart(){return this._c;}
+  select(){this._all=true; this._render();}
+  _filter(s){s=half(s); if(this._upper)s=s.toUpperCase(); return [...s].filter(ch=>this._allow.test(ch)).join('').slice(0,this.maxLength);}
+  _ins(s){
+    s=this._filter(s); if(!s)return false;
+    if(this._all){this._v='';this._c=0;this._all=false;}
+    s=s.slice(0,Math.max(0,this.maxLength-this._v.length)); if(!s){this._render();return true;}
+    this._v=this._v.slice(0,this._c)+s+this._v.slice(this._c); this._c+=s.length; this._changed(); return true;
+  }
+  _del(dir){
+    if(this._all){this._v='';this._c=0;this._all=false;}
+    else if(dir<0&&this._c>0){this._v=this._v.slice(0,this._c-1)+this._v.slice(this._c); this._c--;}
+    else if(dir>0&&this._c<this._v.length){this._v=this._v.slice(0,this._c)+this._v.slice(this._c+1);}
+    else return;
+    this._changed();
+  }
+  _move(to){this._all=false; this._c=Math.max(0,Math.min(this._v.length,to)); this._render();}
+  _key(e){
+    const k=e.key, mod=e.metaKey||e.ctrlKey;
+    if(mod&&e.code==='KeyA'){e.preventDefault(); this.select(); return;}
+    if(mod&&(e.code==='KeyC'||e.code==='KeyX')){
+      e.preventDefault(); try{navigator.clipboard.writeText(this._v);}catch(_){}
+      if(e.code==='KeyX'){this._v='';this._c=0;this._all=false;this._changed();}
+      return;
+    }
+    if(mod||e.altKey)return; // Cmd+V は paste イベントで処理。Alt系はショートカット用
+    switch(k){
+      case 'Backspace':e.preventDefault(); this._del(-1); return;
+      case 'Delete':e.preventDefault(); this._del(1); return;
+      case 'ArrowLeft':e.preventDefault(); this._move(this._all?0:this._c-1); return;
+      case 'ArrowRight':e.preventDefault(); this._move(this._all?this._v.length:this._c+1); return;
+      case 'Home':case 'ArrowUp':e.preventDefault(); this._move(0); return;
+      case 'End':case 'ArrowDown':e.preventDefault(); this._move(this._v.length); return;
+    }
+    let ch=k&&k.length===1?k:'';
+    if(!/^[ -~]$/.test(ch))ch=codeChar(e); // 全角・かな等は物理キーから半角に読み替え
+    if(ch&&this._ins(ch))e.preventDefault();
+  }
+  _click(e){
+    const sp=e.target.closest&&e.target.closest('span[data-i]');
+    let c=this._v.length;
+    if(sp){const i=+sp.dataset.i, b=sp.getBoundingClientRect(); c=e.clientX>b.left+b.width/2?i+1:i;}
+    this._all=false; this._c=c; setTimeout(()=>this._render(),0);
+  }
+  _changed(){this._render(); this.dispatchEvent(new Event('input',{bubbles:true}));}
+  _render(){
+    const f=document.activeElement===this, chars=[...this._v]; let h='';
+    for(let i=0;i<=chars.length;i++){
+      if(f&&!this._all&&i===this._c)h+='<span class="caret"></span>';
+      if(i<chars.length)h+=`<span data-i="${i}">${chars[i].replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}</span>`;
+    }
+    this.innerHTML=h; this.classList.toggle('sel',f&&this._all&&chars.length>0);
+  }
+}
+customElements.define('ascii-field',AsciiField);
+// 数値欄（WPM/Pitch等）も全角数字が入ったら半角にする
+document.addEventListener('input',e=>{const t=e.target; if(t.tagName==='INPUT'&&t.type!=='range'&&!e.isComposing&&/[^\x00-\x7f]/.test(t.value))t.value=half(t.value).replace(/[^\x00-\x7f]/g,'');},true);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function lev(a,b){const m=a.length,n=b.length;const d=Array.from({length:m+1},(_,i)=>[i]);for(let j=1;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n];}
+function poisson(l){const L=Math.exp(-l);let k=0,p=1;do{k++;p*=Math.random();}while(p>L);return k-1;}
+const fmtFreq=b=>BANDS[b].toLocaleString('en-US',{minimumFractionDigits:2});
+const pad=n=>String(n).padStart(2,'0');
+function utc(){const d=new Date();return pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())+':'+pad(d.getUTCSeconds());}
+
+/* ================= audio ================= */
+let ac=null,master=null;
+// 8次バターワース = 2次フィルター4段。各段の Q
+const BW8_Q=[0.5098,0.6013,0.9000,2.5629];
+// ホワイトノイズ。ループの継ぎ目や繰り返しが耳につかないよう長め(約7.3秒)にする
+function noiseBuf(){const n=Math.round(ac.sampleRate*7.3),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return b;}
+function ensureAudio(){
+  if(!ac){
+    ac=new (window.AudioContext||window.webkitAudioContext)();
+    // 音量を上げても割れないようにリミッターを通す
+    const lim=ac.createDynamicsCompressor(); lim.threshold.value=-8; lim.knee.value=6; lim.ratio.value=12; lim.attack.value=0.002; lim.release.value=0.15;
+    master=ac.createGain(); master.gain.value=S.volume*2; master.connect(lim); lim.connect(ac.destination);
+    radios.forEach(initRadioAudio); applyAudio();
+  }
+  if(ac.state==='suspended')ac.resume();
+}
+function initRadioAudio(r){
+  const a={};
+  a.pan=ac.createStereoPanner(); a.bus=ac.createGain(); a.bus.connect(a.pan); a.pan.connect(master);
+  // CWフィルター：通過域が平らで肩が急な「箱型」のフィルター（実機のCWフィルターに近い）。
+  // 8次バターワースのローカット(HPF)とハイカット(LPF)を重ね、ピッチ±BW/2 を通す。
+  // ホワイトノイズと信号は両方ともこのフィルターを通る。
+  a.filts=[...BW8_Q.map(()=>'highpass'),...BW8_Q.map(()=>'lowpass')].map(t=>{const f=ac.createBiquadFilter(); f.type=t; return f;});
+  a.filts.reduce((p,f)=>{p.connect(f);return f;});
+  a.filt=a.filts[0];
+  a.rx=ac.createGain(); a.filts[a.filts.length-1].connect(a.rx); a.rx.connect(a.bus);
+  a.sig=ac.createGain(); a.sig.gain.value=S.sigLevel; a.sig.connect(a.filt);
+  a.noise=ac.createBufferSource(); a.noise.buffer=noiseBuf(); a.noise.loop=true;
+  a.ng=ac.createGain(); a.ng.gain.value=0; a.noise.connect(a.ng); a.ng.connect(a.filt); a.noise.start();
+  a.sPan=ac.createStereoPanner(); a.side=ac.createGain(); a.side.gain.value=S.sideMute?0:S.sidetone; a.side.connect(a.sPan); a.sPan.connect(master);
+  r.a=a; applyRxFilter(r);
+}
+// 狭いフィルターほどノイズは減る（SNRが上がる）が、聞こえなくならない程度に補正
+const noiseLvl=r=>S.noise[r.idx]*3.5*Math.pow(250/S.bw[r.idx],0.3); // 3.5: 以前の7から-6dB
+function applyRxFilter(r){
+  if(!r.a)return;
+  const p=S.pitch[r.idx], bw=S.bw[r.idx];
+  const lo=Math.max(80,p-bw/2), hi=Math.min(ac.sampleRate*0.45,lo+bw);
+  r.a.filts.forEach((f,i)=>{const n=i%BW8_Q.length; f.frequency.value=f.type==='highpass'?lo:hi; f.Q.value=BW8_Q[n];});
+  if(running)r.a.ng.gain.setTargetAtTime(noiseLvl(r),ac.currentTime,0.05);
+}
+function setRx(r,pitch,bw){
+  if(isFinite(pitch))S.pitch[r.idx]=Math.max(300,Math.min(1000,Math.round(pitch)));
+  if(isFinite(bw))S.bw[r.idx]=Math.max(50,Math.min(2400,Math.round(bw)));
+  saveSettings(); applyRxFilter(r);
+  r.f.pitch.value=S.pitch[r.idx]; r.f.bw.value=String(S.bw[r.idx]);
+  // 呼んでくる局のピッチも新しい受信ピッチに合わせる
+  const done=[]; r.callers.forEach(c=>{c.pitch=pickPitch(r,done); done.push(c);});
+}
+// 相手局が散らばる範囲（受信ピッチ±この値）。フィルター内に収まりつつ、パイルの局数分の間隔がとれるようにする
+const callerSpread=r=>Math.min(250,Math.max(S.bw[r.idx]*0.45,S.minSep*2.5));
+// パイルで周波数が被らないよう、既存の局から最小間隔以上離れたピッチを選ぶ（無理なら一番離れた所）
+function pickPitch(r,others){
+  const base=S.pitch[r.idx], sp=callerSpread(r);
+  const sep=S.minSep;
+  if(!others.length||sep<=0)return base+rand(-sp,sp);
+  const far=p=>Math.min(...others.map(o=>Math.abs(o.pitch-p)));
+  // まず受信範囲内でランダムに試す
+  for(let i=0;i<40;i++){const p=base+rand(-sp,sp); if(far(p)>=sep)return p;}
+  // 空きが無ければ、受信ピッチを中心に sep 間隔の「枠」を内側から外側へ探して空いている所に入れる
+  // （局数が多い時は範囲を外へ広げて、必ず sep 以上離す）
+  for(let ring=0;ring<=40;ring++){
+    const cands=ring===0?[0]:[ring,-ring];
+    if(Math.random()<0.5)cands.reverse();
+    for(const k of cands){
+      for(const j of [0,0.25,-0.25,0.5,-0.5]){
+        const p=base+(k+j)*sep;
+        if(far(p)>=sep)return p+rand(-0.05,0.05)*sep*(far(p+0.05*sep)>=sep&&far(p-0.05*sep)>=sep?1:0);
+      }
+    }
+  }
+  return base+rand(-sp,sp);
+}
+const distWpm=(row,my)=>Math.max(10,Math.min(60,Math.round(row.mode==='pct'?my*row.v/100:row.mode==='rel'?my+row.v:row.v)));
+function callerWpm(r){
+  const rows=(S.speedDist||[]).filter(x=>x.w>0);
+  if(!rows.length)return S.wpm[r.idx];
+  let x=Math.random()*rows.reduce((s,a)=>s+a.w,0);
+  for(const row of rows){x-=row.w; if(x<=0)return distWpm(row,S.wpm[r.idx]);}
+  return distWpm(rows[rows.length-1],S.wpm[r.idx]);
+}
+function applySide(){
+  $('#bMute').classList.toggle('on',S.sideMute);
+  $('#bMute').innerHTML=S.sideMute?'&#128263; Sidetone OFF':'&#128266; Sidetone';
+  if(ac)radios.forEach(r=>r.a.side.gain.setTargetAtTime(S.sideMute?0:S.sidetone,ac.currentTime,0.01));
+}
+function toggleMute(){S.sideMute=!S.sideMute; saveSettings(); applySide();}
+// step>0 のとき、<…> で囲んだ部分は +step WPM、>…< で囲んだ部分は −step WPM で送る
+function morseEls(text,wpm,step=0){
+  const els=[];let t=0,mode=0,space=false,u=1.2/wpm;
+  for(const ch of half(text).toUpperCase().trim()){
+    // '<' で +1段、'>' で −1段。<…> は囲んだ中だけ速く、>…< は囲んだ中だけ遅くなる（<<…>> なら2段）
+    if(step&&ch==='<'){mode++;continue;}
+    if(step&&ch==='>'){mode--;continue;}
+    if(/\s/.test(ch)){if(!space&&els.length)t+=4*u; space=true; continue;}
+    const c=MORSE[ch]; if(!c)continue;
+    space=false; u=1.2/Math.max(5,wpm+mode*step);
+    for(const s of c){const d=s==='.'?u:3*u; els.push([t,t+d]); t+=d+u;}
+    t+=2*u;
+  }
+  return {els,dur:els.length?els[els.length-1][1]:0};
+}
+function playMorse(dest,text,wpm,pitch,amp,at,step=0){
+  const {els,dur}=morseEls(text,wpm,step);
+  const o=ac.createOscillator(),g=ac.createGain();
+  o.frequency.value=pitch; g.gain.value=0; g.gain.setValueAtTime(0,at);
+  o.connect(g); g.connect(dest);
+  for(const [s,e] of els){g.gain.setTargetAtTime(amp,at+s,0.0025); g.gain.setTargetAtTime(0,at+e,0.0025);}
+  o.start(at); o.stop(at+dur+0.06);
+  o.onended=()=>{try{o.disconnect();g.disconnect();}catch(e){}};
+  return {o,g,end:at+dur};
+}
+function stopNode(n){
+  if(!n)return; const t=ac.currentTime;
+  try{n.g.gain.cancelScheduledValues(t); n.g.gain.setTargetAtTime(0,t,0.003); n.o.stop(t+0.03);}catch(e){}
+}
+const audioModes=['stereo','focus','mono'],audioNames={stereo:'Stereo',focus:'Focus only',mono:'Mono (both)'};
+let audioMode='stereo';
+function applyAudio(){
+  // Alt CQ が OFF のときは左右に振り分けず、両耳から同じ音を出す
+  const split=audioMode==='stereo'&&altCQ;
+  $('#audMode').textContent=audioMode==='stereo'&&!altCQ?'Mono (Alt CQ OFF)':audioNames[audioMode];
+  if(!ac)return;
+  radios.forEach(r=>{
+    const side=r.idx?1:-1;
+    r.a.pan.pan.value=split?side:0;
+    r.a.sPan.pan.value=split?side:0;
+    r.a.bus.gain.setTargetAtTime(audioMode==='focus'&&r.idx!==focusIdx?0:1,ac.currentTime,0.01);
+  });
+}
+function cycleAudio(){audioMode=audioModes[(audioModes.indexOf(audioMode)+1)%3]; applyAudio();}
+
+/* ================= radios / entry windows ================= */
+let focusIdx=0;
+const radios=[0,1].map(makeRadio);
+function makeRadio(idx){
+  const r={idx,band:S.bands[idx],callers:[],qso:null,exchSentFor:null,idleTimer:null,a:null,status:'Ready',dirty:false,wantFocus:false,lastType:0};
+  const w=document.createElement('div'); w.className='win entry'; r.el=w;
+  w.innerHTML=`
+  <div class="titlebar"><span class="ttl"></span><span class="wb"><i>&#8211;</i><i>&#9744;</i><i>&#10005;</i></span></div>
+  <div class="menubar"><span class="m">File</span><span class="m">Edit</span><span class="m">View</span><span class="m">Tools</span><span class="m">Config</span><span class="m">Window</span><span class="m">Help</span></div>
+  <div class="freqrow">
+    <select class="band">${Object.keys(BANDS).map(b=>`<option${b===r.band?' selected':''}>${b}</option>`).join('')}</select>
+    <span class="freq"></span><span>CW</span><span class="rlabel">R${idx+1} (${idx?'Right':'Left'})</span>
+    <span class="spd" title="CW速度 (PageUp/PageDown)"><button class="dn">&#9660;</button><input type="number" class="wpm" min="10" max="60"><button class="up">&#9650;</button><span class="muted">&nbsp;WPM</span></span>
+    <span class="rxctl" title="受信ピッチ (Hz)"><span class="muted">Pitch</span><input type="number" class="pitch" min="300" max="1000" step="10"><span class="muted">Hz</span></span>
+    <span class="rxctl" title="ノイズレベル"><span class="muted">Noise</span><input type="range" class="noise" min="0" max="1" step="0.05"></span>
+    <span class="rxctl" title="CWフィルター幅 (Hz)"><span class="muted">BW</span><select class="bw">${BW_OPTS.map(v=>`<option value="${v}">${v}</option>`).join('')}</select><span class="muted">Hz</span></span>
+    <span class="spacer"></span><span class="ind rx">RX</span><span class="ind tx">TX</span>
+  </div>
+  <div class="fields">
+    <div class="fld fcall"><label>Call</label><ascii-field class="f-call" allow="A-Z0-9/?" maxlength="13"></ascii-field><span class="chkmark" title="Check に一致（実在局）">&#10004;</span></div>
+    <div class="fld fsnt"><label>Snt</label><input class="f-snt" value="599" tabindex="-1" readonly></div>
+    <div class="fld frcv"><label>Rcv</label><input class="f-rcv" value="599" tabindex="-1" readonly></div>
+    <div class="fld fzone"><label>Zone</label><ascii-field class="f-zone" allow="A-Z0-9" maxlength="4"></ascii-field></div>
+  </div>
+  <div class="fkeys"></div>
+  <div class="cmds"><button data-cmd="stop">Esc: Stop</button><button data-cmd="wipe">Wipe</button><button data-cmd="log">Log It</button><button disabled>Edit</button><button disabled>Mark</button><button disabled>Store</button><button disabled>Spot It</button><button disabled>QRZ</button></div>
+  <div class="statusbar"><span class="st-msg">Ready</span><span class="st-info"></span></div>`;
+  $('#entries').appendChild(w);
+  r.f={call:w.querySelector('.f-call'),zone:w.querySelector('.f-zone'),wpm:w.querySelector('.wpm'),pitch:w.querySelector('.pitch'),bw:w.querySelector('.bw')};
+  r.f.noise=w.querySelector('.noise');
+  r.f.noise.addEventListener('input',()=>{S.noise[r.idx]=parseFloat(r.f.noise.value); if(ac&&running)r.a.ng.gain.setTargetAtTime(noiseLvl(r),ac.currentTime,0.03);});
+  r.f.noise.addEventListener('change',()=>{saveSettings(); setFocus(r);});
+  r.f.pitch.addEventListener('change',()=>setRx(r,parseInt(r.f.pitch.value,10),NaN));
+  r.f.bw.addEventListener('change',()=>{setRx(r,NaN,parseInt(r.f.bw.value,10)); setFocus(r);});
+  r.lastField=r.f.call;
+  const fk=w.querySelector('.fkeys');
+  for(let n=1;n<=12;n++){const b=document.createElement('button'); b.dataset.fk=n; fk.appendChild(b);}
+  w.querySelectorAll('button').forEach(b=>b.addEventListener('mousedown',e=>e.preventDefault()));
+  fk.addEventListener('click',e=>{const b=e.target.closest('button'); if(b){setFocus(r); fkey(r,+b.dataset.fk);}});
+  fk.addEventListener('contextmenu',e=>{const b=e.target.closest('button'); if(!b)return; e.preventDefault(); setFocus(r,false); openFkPop(+b.dataset.fk,r,e.clientX,e.clientY);});
+  w.querySelector('.cmds').addEventListener('click',e=>{const b=e.target.closest('button[data-cmd]'); if(!b)return; setFocus(r);
+    ({stop:stopAll,wipe:()=>wipe(r),log:()=>logQso(r)})[b.dataset.cmd]();});
+  w.querySelector('.dn').addEventListener('click',()=>setWpm(r,S.wpm[idx]-1));
+  w.querySelector('.up').addEventListener('click',()=>setWpm(r,S.wpm[idx]+1));
+  r.f.wpm.addEventListener('change',()=>setWpm(r,parseInt(r.f.wpm.value,10)));
+  w.addEventListener('mousedown',e=>{if(!e.target.closest('input,select,ascii-field'))setFocus(r);});
+  for(const f of [r.f.call,r.f.zone])f.addEventListener('focus',()=>{r.lastField=f; if(focusIdx!==r.idx)setFocus(r,false);});
+  r.f.call.addEventListener('input',()=>{const v=half(r.f.call.value).replace(/[^A-Za-z0-9\/?]/g,''); if(v!==r.f.call.value)r.f.call.value=v; r.dirty=true; r.lastType=Date.now(); updDupe(r); exchGuess(r); renderCheck();});
+  r.f.zone.addEventListener('input',()=>{const v=CT().clean(r.f.zone.value); if(v!==r.f.zone.value)r.f.zone.value=v; r.guess=null; r.dirty=true; r.lastType=Date.now();});
+  w.querySelector('.band').addEventListener('change',e=>{
+    r.band=e.target.value; S.bands[r.idx]=r.band; saveSettings();
+    r.callers.forEach(stopCaller); r.callers=[]; r.qso=null; updTitle(r); updDupe(r); renderInfo(); renderCheck(); r.f.call.focus();
+  });
+  return r;
+}
+function setWpm(r,v){
+  if(!isFinite(v))v=S.wpm[r.idx];
+  S.wpm[r.idx]=Math.max(10,Math.min(60,Math.round(v)));
+  r.f.wpm.value=S.wpm[r.idx]; saveSettings(); renderSo2r();
+}
+function updTitle(r){
+  r.el.querySelector('.ttl').textContent=`Entry Window - R${r.idx+1} - ${r.band} CW VFO ${r.idx?'B':'A'} - Running`;
+  r.el.querySelector('.freq').textContent=fmtFreq(r.band);
+  r.f.wpm.value=S.wpm[r.idx];
+  r.f.pitch.value=S.pitch[r.idx];
+  r.f.noise.value=S.noise[r.idx];
+  r.el.querySelector('.fzone label').textContent=CT().exLabel;
+  r.f.zone.maxLength=CT().maxLen;
+  r.f.zone.inputMode=S.contest==='CQWW'?'numeric':'text';
+  if(!BW_OPTS.includes(S.bw[r.idx])&&!r.f.bw.querySelector(`option[value="${S.bw[r.idx]}"]`))
+    r.f.bw.insertAdjacentHTML('beforeend',`<option value="${S.bw[r.idx]}">${S.bw[r.idx]}</option>`);
+  r.f.bw.value=String(S.bw[r.idx]);
+}
+const fkLabel=n=>S.fkeys[n-1].label.replace(/\{MYCALL\}/g,S.myCall);
+function updFkeys(){
+  radios.forEach(r=>r.el.querySelectorAll('.fkeys button').forEach(b=>{
+    const n=+b.dataset.fk, k=S.fkeys[n-1];
+    b.textContent='F'+n+' '+fkLabel(n);
+    b.title=(k.text||'(空)')+'\n右クリックで編集';
+  }));
+}
+function setStatus(r,t){r.el.querySelector('.st-msg').textContent=t; r.status=t; renderSo2r();}
+function setFocus(r,move=true){
+  focusIdx=r.idx; r.wantFocus=false;
+  radios.forEach(x=>{x.el.classList.toggle('focus',x===r); x.el.querySelector('.ind.rx').classList.toggle('on',x===r);});
+  if(move&&!r.el.contains(document.activeElement))(r.lastField||r.f.call).focus();
+  applyAudio(); renderSo2r(); renderCheck();
+}
+function wipe(r){r.f.call.value='';r.f.zone.value='';r.guess=null;r.exchSentFor=null;r.dirty=false;r.lastField=r.f.call;updDupe(r);renderCheck();if(focusIdx===r.idx)r.f.call.focus();}
+/* ---- Exchange Guess (N1MM 風) ----
+   ALL JA: 一覧（jacalls.js）にあるコールなら都府県支庁No（電力は入れない）。
+   CQ WW : cty.dat からゾーン（DX局・日本の局とも）。数字の後に文字が来てから（例: DL1A）推測する。
+   自分で Exch 欄を打った後は上書きしない。コールが変わって推測できなくなったら推測値は消す。 */
+function guessOf(call){
+  if(!call||call.includes('?'))return '';
+  if(S.contest==='ALLJA')return JA_MAP.get(call)||'';
+  if(!/\d[A-Z]/.test(call)||call.endsWith('/'))return '';
+  const z=ctyZone(call); return z==null?'':String(z);
+}
+function exchGuess(r){
+  const cur=r.f.zone.value;
+  if(cur&&cur!==r.guess)return; // 手入力済み
+  const g=guessOf(clean(r.f.call.value));
+  if(g===cur)return;
+  r.f.zone.value=g; r.guess=g||null;
+}
+/* ---- Check Window (パーシャルチェック) ----
+   フォーカス中の窓の Call 欄の文字列を含む実在コールと、ログ済みコールを表示。? は任意の1文字。
+   完全一致は緑、同じバンドで交信済みは赤。クリックで Call 欄に入る。 */
+const CHK_MAX=150;
+// R1/R2 の両方を表示（上=R1、下=R2）。フォーカス中の側は見出しが緑
+function renderCheck(){radios.forEach(renderCheckOne);}
+function renderCheckOne(r){
+  const pane=document.querySelector(`.chkpane[data-r="${r.idx}"]`); if(!pane)return;
+  pane.classList.toggle('focus',r.idx===focusIdx);
+  // 移動運用の「/3」などは外して検索する（JI1PUC/3 → JI1PUC）
+  const q=clean(r.f.call.value).replace(/\/\d?$/,''), head=pane.querySelector('.chkhead'), box=pane.querySelector('.chklist');
+  const key=q+'|'+r.band+'|'+qsos.length+'|'+S.contest;
+  if(pane.dataset.key===key)return; // 前回と同じ内容なら検索し直さない
+  pane.dataset.key=key;
+  const tag=`<b>R${r.idx+1}</b>${r.band} · `;
+  if(q.replace(/\?/g,'').length<2){head.innerHTML=tag+'2文字以上入力'; box.innerHTML=''; return;}
+  const worked=setOf(workedLog,r.band);
+  let test;
+  if(q.includes('?')){const re=new RegExp(q.replace(/\//g,'\\/').replace(/\?/g,'.')); test=c=>re.test(c);}
+  else test=c=>c.includes(q);
+  const hit=new Set();
+  for(const c of worked)if(test(c))hit.add(c);
+  for(const c of JA_LIST)if(test(c))hit.add(c);
+  for(const c of DX_LIST)if(test(c))hit.add(c);
+  const rank=c=>c===q?0:c.startsWith(q)?1:2;
+  const all=[...hit].sort((a,b)=>rank(a)-rank(b)||a.length-b.length||(a<b?-1:a>b?1:0));
+  head.innerHTML=tag+`${esc(q)} — ${all.length}件`;
+  box.innerHTML=all.slice(0,CHK_MAX).map(c=>{
+    const cls=[c===q?'exact':'',worked.has(c)?'dupe':''].join(' ').trim(), g=guessOf(c);
+    return `<span class="${cls}" data-c="${c}" title="${g?CT().exLabel+' '+g:''}${worked.has(c)?' (交信済み)':''}">${c}</span>`;
+  }).join('')+(all.length>CHK_MAX?`<span class="more">…ほか${all.length-CHK_MAX}件</span>`:'');
+}
+function fmt(t,r){return t.replace(/\{WIPE\}/g,'').replace(/\{MYCALL\}/g,S.myCall).replace(/\{HISCALL\}/g,clean(r.f.call.value)).replace(/\{(ZONE|EXCH)\}/g,CT().my()).replace(/\s+/g,' ').trim();}
+function updInd(){
+  radios.forEach(r=>{
+    const t=r.el.querySelector('.ind.tx');
+    t.classList.toggle('on',!!(tx.cur&&tx.cur.r===r)); t.classList.toggle('q',!!tx.pend[r.idx]);
+  });
+  renderSo2r();
+}
+
+/* ================= F-key right-click editor ================= */
+let fkEdit=null;
+$('#fk-kind').innerHTML=KIND_OPTS.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join('');
+function openFkPop(n,r,x,y){
+  const k=S.fkeys[n-1]; fkEdit={n,r,orig:{...k}};
+  $('#fkPopTtl').textContent=`F${n} の送信内容`;
+  $('#fk-label').value=k.label; $('#fk-text').value=k.text; $('#fk-kind').value=k.kind;
+  const p=$('#fkPop'); p.classList.add('open');
+  const w=p.offsetWidth,h=p.offsetHeight;
+  p.style.left=Math.max(4,Math.min(x,innerWidth-w-4))+'px';
+  p.style.top=Math.max(4,Math.min(y,innerHeight-h-4))+'px';
+  $('#fk-text').focus(); $('#fk-text').select();
+}
+function closeFkPop(){
+  $('#fkPop').classList.remove('open');
+  const r=fkEdit?fkEdit.r:radios[focusIdx]; fkEdit=null; setFocus(r);
+}
+function saveFkPop(){
+  if(!fkEdit)return;
+  S.fkeys[fkEdit.n-1]={label:half($('#fk-label').value).trim()||('F'+fkEdit.n),text:half($('#fk-text').value).toUpperCase(),kind:$('#fk-kind').value};
+  saveSettings(); updFkeys();
+}
+// 入力した時点で反映（外側クリックで閉じても消えない）。Cancelで元に戻す
+['#fk-label','#fk-text','#fk-kind'].forEach(id=>{$(id).addEventListener('input',saveFkPop);$(id).addEventListener('change',saveFkPop);});
+$('#fkOk').onclick=()=>{saveFkPop();closeFkPop();};
+$('#fkCancel').onclick=()=>{if(fkEdit){S.fkeys[fkEdit.n-1]=fkEdit.orig; saveSettings(); updFkeys();} closeFkPop();};
+$('#fkSend').onclick=()=>{saveFkPop(); const {n,r}=fkEdit; closeFkPop(); fkey(r,n);};
+$('#fkDef').onclick=()=>{const k=DEF_FKEYS[fkEdit.n-1]; $('#fk-label').value=k.label; $('#fk-text').value=k.text; $('#fk-kind').value=k.kind;};
+document.addEventListener('mousedown',e=>{if(fkEdit&&!e.target.closest('#fkPop')){saveFkPop();closeFkPop();}},true);
+
+/* ================= logbook ================= */
+const qsos=[]; let workedLog={}, workedTrue={};
+const setOf=(m,b)=>m[b]||(m[b]=new Set());
+// Check の完全一致: 実在局の一覧（日本: jacalls.js、DX: master.scp）にあるか。移動の「/3」などは外して見る
+function isKnown(c){
+  if(!c||c.includes('?'))return false;
+  const b=c.replace(/\/\d$/,'');
+  return JA_MAP.has(b)||DX_SET.has(c)||DX_SET.has(b)||DX_SET.has(ctyBase(c));
+}
+function updDupe(r){
+  const c=clean(r.f.call.value), el=r.el.querySelector('.st-info');
+  const d=c&&setOf(workedLog,r.band).has(c);
+  el.textContent=d?'DUPE':''; el.classList.toggle('dupe',!!d);
+  r.el.querySelector('.chkmark').classList.toggle('on',isKnown(c));
+}
+function logQso(r){
+  const ct=CT(), call=clean(r.f.call.value), raw=r.f.zone.value.trim();
+  if(!call||call.includes('?')||call.length<3){setStatus(r,'Call is empty or incomplete');return false;}
+  if(!ct.valid(raw)){setStatus(r,ct.hint);r.f.zone.focus();return false;}
+  const zone=ct.norm(raw), st=r.qso, errs=[];
+  if(!st)errs.push('NIL');
+  else{if(st.call!==call)errs.push('Call→'+st.call); if(st.exch!==zone)errs.push(ct.exLabel+'→'+st.exch);}
+  const dupe=setOf(workedLog,r.band).has(call);
+  const q={n:qsos.length+1,time:utc(),ts:Date.now(),call,band:r.band,freq:fmtFreq(r.band),zone,radio:r.idx?'R2':'R1',
+    ok:errs.length===0,check:(errs.length?errs.join(' '):'OK')+(dupe?' (Dupe)':'')};
+  qsos.push(q);
+  setOf(workedLog,r.band).add(call);
+  if(st){stopCaller(st); setOf(workedTrue,r.band).add(st.call); r.callers=r.callers.filter(c=>c!==st);}
+  r.qso=null;
+  addLogRow(q); wipe(r); renderInfo();
+  return true;
+}
+function addLogRow(q){
+  const tr=document.createElement('tr'); if(!q.ok)tr.className='err';
+  tr.innerHTML=`<td>${q.n}</td><td>${q.time}</td><td class="c">${esc(q.call)}</td><td>${q.band}</td><td>${q.freq}</td><td>599</td><td>599</td><td>${q.zone}</td><td>${q.radio}</td><td class="chk${q.ok?' ok':''}">${esc(q.check)}</td>`;
+  $('#logbody').appendChild(tr); const lw=$('#logwrap'); lw.scrollTop=lw.scrollHeight;
+}
+
+/* ================= transmit (SO2R interlock) ================= */
+const tx={cur:null,pend:[null,null]};
+let altCQ=!!S.altCQ, altTimer=null, altArmed=false, lastTxEnd=0, lastTxIdx=0;
+function sendMsg(r,msg,auto){
+  if(!msg.text)return;
+  ensureAudio();
+  if(!running)startSession();
+  if(!auto){
+    r.dirty=false; altArmed=true;
+    // 送信したら、送信終了済みで待っている側の窓へ入力を移す
+    const o=radios[1-r.idx];
+    if(S.focusFollow&&o.wantFocus&&focusIdx===r.idx&&!focusGuard())setFocus(o);
+  }
+  // 送信中なら打ち切らずに順番待ち（同じ無線機の送信中に F5→F2 と押したら F5 の後に F2）。
+  // 同じ無線機に複数たまったら押した順に送る（msg.next でつなぐ）
+  if(tx.cur){
+    const p=tx.pend[r.idx];
+    if(p){let t=p; while(t.next)t=t.next; t.next=msg;} else tx.pend[r.idx]=msg;
+    // 待っているものを全部、送る順に表示（例: Queued: JA1ABC ▸ 5NN 25）
+    const q=[]; for(let t=tx.pend[r.idx];t;t=t.next)q.push(t.text);
+    setStatus(r,'Queued: '+q.join(' ▸ ')); updInd(); return;
+  }
+  tx.pend[r.idx]=null; startTx(r,msg);
+}
+function startTx(r,msg){
+  clearTimeout(r.idleTimer); clearTimeout(altTimer);
+  r.callers.forEach(stopCaller);
+  const now=ac.currentTime;
+  rxMute(r);
+  const cur={r,msg}; tx.cur=cur;
+  cur.n=streamMorse(r,msg,now+0.03,()=>finishTx(cur));
+  updInd();
+}
+/* 送信を1文字ずつ直前に組み立てて鳴らす。
+   {HISCALL} の部分は送る瞬間の Call 欄を読むので、送信中にコールを直すと残りに反映される。
+   すでに送った部分を直した場合は、区切ってから正しいコールを最初から送り直す（例: JI JA1PUC 5NN 25）。 */
+const CALLMARK='\u0001';
+function streamMorse(r,msg,at,onDone){
+  const wpm=S.wpm[r.idx], step=S.speedStep, amp=0.8, tpl=msg.tpl??msg.text;
+  const o=ac.createOscillator(), g=ac.createGain();
+  o.frequency.value=S.pitch[r.idx]; g.gain.value=0; g.gain.setValueAtTime(0,at);
+  o.connect(g); g.connect(r.a.side); o.start(at);
+  let ti=0, callSent='', restarts=0, t=at, mode=0, space=true, lastU=1.2/wpm, lastEnd=at, timer=null, dead=false, sent='';
+  const live=()=>clean(r.f.call.value);
+  function next(){
+    while(ti<tpl.length){
+      const ch=tpl[ti];
+      if(ch!==CALLMARK){ti++; return ch;}
+      const c=live();
+      if(callSent&&!c.startsWith(callSent)){        // 送信済みの部分が訂正された
+        callSent=''; if(++restarts>3){ti++; continue;}
+        return ' ';
+      }
+      if(callSent.length<c.length){const x=c[callSent.length]; callSent+=x; return x;}
+      msg.hisCallSent=callSent; ti++; callSent=''; restarts=0;   // コール送信完了
+    }
+    return null;
+  }
+  function emit(ch){
+    if(ch==='<'){mode++;return;}
+    if(ch==='>'){mode--;return;}
+    if(ch===' '){if(!space){t+=4*lastU; sent+=' ';} space=true; return;}
+    const code=MORSE[ch]; if(!code)return;
+    if(t<ac.currentTime+0.01)t=ac.currentTime+0.01;
+    space=false; const u=1.2/Math.max(5,wpm+mode*step); lastU=u;
+    for(const sym of code){const d=sym==='.'?u:3*u; g.gain.setTargetAtTime(amp,t,0.0025); g.gain.setTargetAtTime(0,t+d,0.0025); lastEnd=t+d; t+=d+u;}
+    t+=2*u; sent+=ch;
+  }
+  function rest(){
+    if(ti>=tpl.length)return '';
+    const tail=tpl.slice(ti+(tpl[ti]===CALLMARK?1:0)).split(CALLMARK).join(live());
+    return ((tpl[ti]===CALLMARK?live().slice(callSent.length):'')+tail).replace(/[<>]/g,'');
+  }
+  let shown='';
+  function show(){
+    const q=[]; for(let p=tx.pend[r.idx];p;p=p.next)q.push(p.text); // この後に送る順番待ち
+    const x='Sending: '+sent+(rest()?' ▸ '+rest():'')+(q.length?'  | 次: '+q.join(' ▸ '):'');
+    if(x!==shown){shown=x; setStatus(r,x);}
+  }
+  function finish(){
+    msg.text=sent.trim();
+    try{o.stop(Math.max(lastEnd,ac.currentTime)+0.06);}catch(e){}
+    o.onended=()=>{try{o.disconnect();g.disconnect();}catch(e){}};
+    n.end=lastEnd;
+    timer=setTimeout(()=>{if(!dead)onDone();},Math.max(0,(lastEnd-ac.currentTime)*1000)+15);
+  }
+  function pump(){
+    if(dead)return;
+    // 次に鳴らす1文字分だけ先に予約する（それ以降は送る直前まで確定しない）
+    while(t<ac.currentTime+0.1){
+      const ch=next();
+      if(ch===null){show(); finish(); return;}
+      emit(ch);
+    }
+    show();
+    timer=setTimeout(pump,20);
+  }
+  const n={o,g,end:Infinity,cancel(){dead=true; clearTimeout(timer);}};
+  pump();
+  return n;
+}
+// テンプレート: {HISCALL} は送信時に読む印に置き換え、それ以外のマクロはここで確定
+function tplOf(t){
+  return half(t).replace(/\{WIPE\}/gi,'').replace(/\{MYCALL\}/gi,S.myCall).replace(/\{(ZONE|EXCH)\}/gi,CT().my())
+    .replace(/\{HISCALL\}/gi,CALLMARK).toUpperCase().replace(/\s+/g,' ').trim();
+}
+const tplText=(tpl,r)=>tpl.split(CALLMARK).join(clean(r.f.call.value)).replace(/\s+/g,' ').trim();
+function finishTx(cur){
+  if(tx.cur!==cur)return;
+  tx.cur=null; const r=cur.r;
+  rxMute(null);
+  const m=cur.msg;
+  setStatus(r,'Sent: '+m.text);
+  // 実際に送ったコール（送信中に訂正されていればその値）で相手局が反応する
+  if(m.hisCallSent!==undefined)m.hisCall=m.hisCallSent;
+  else if(m.kind!=='TU'&&!m.query){const c=clean(r.f.call.value); if(c)m.hisCall=c;}
+  if(m.kind==='EXCH'&&m.hisCall&&clean(r.f.call.value))r.exchSentFor=m.hisCall;
+  if(running)respond(r,m);
+  const o=radios[1-r.idx], nx=tx.pend[o.idx]?o:(tx.pend[r.idx]?r:null);
+  if(nx){const m=tx.pend[nx.idx]; tx.pend[nx.idx]=m.next||null; m.next=null; startTx(nx,m);}
+  else if(altCQ&&running)scheduleAltCQ(r);
+  lastTxEnd=Date.now(); lastTxIdx=r.idx;
+  // 送信が終わった無線機へ入力を移す（今の窓に未送信の入力がある場合は送信後に移る）
+  if(S.focusFollow&&running&&focusIdx!==r.idx){
+    if(focusGuard())r.wantFocus=true; else setFocus(r);
+  }
+  updInd();
+}
+function isIdle(y){return !clean(y.f.call.value);}
+/* 入力先を自動で移さない条件:
+   ・今まさに入力中（最後のキー入力から0.7秒以内）
+   ・新しいコールを打ちかけで、まだ送信していない（Call欄あり＆ナンバー未送信）
+   ・ナンバー入力画面にいる（ナンバーを送って相手のナンバー待ち）→ TUでログするまで移らない
+   それ以外は、送信が終わった無線機へすぐ移る */
+function focusGuard(){
+  const f=radios[focusIdx], c=clean(f.f.call.value);
+  // 送信が終わったら即切り替える。ただし次の場合は待ち、解除されたら focusWatch が切り替える
+  if(c&&f.exchSentFor===null&&f.dirty)return true;    // コール打ちかけ（未送信）
+  const z=f.f.zone.value;
+  if(z&&z!==f.guess)return true;                      // ナンバーを自分で打ちかけ（ログするかWipeするまで）
+  if(c&&f.exchSentFor!==null)return true;             // ナンバー画面（ナンバーを送った後、相手のナンバー待ち）→ ログするかWipeするまで切り替えない
+  return false;
+}
+// 保留していた切替を、入力が落ち着いたら実行
+function focusWatch(){
+  if(!S.focusFollow)return;
+  const o=radios[1-focusIdx];
+  if(o.wantFocus&&!focusGuard())setFocus(o);
+}
+const cqMsg=y=>({text:fmt(S.fkeys[0].text,y),kind:S.fkeys[0].kind,hisCall:''});
+function scheduleAltCQ(last){
+  clearTimeout(altTimer);
+  altTimer=setTimeout(()=>{
+    if(!altCQ||!altArmed||!running||tx.cur||tx.pend[0]||tx.pend[1])return;
+    const y=radios[1-last.idx];
+    if(isIdle(y))sendMsg(y,cqMsg(y),true);
+    else if(isPartial(y)&&!typingNow(y))sendQuery(y);   // 中途半端なコール → 聞き返す
+  },S.altGap);
+}
+/* 中途半端なコール = Call欄に入力があり、まだナンバーを送っておらず、
+   「?」を含むか、コールサインの形になっていないもの（日本のコールは実在一覧に無いもの）。 */
+const CALL_RE=/^(?:[A-Z]{1,2}|\d[A-Z]{1,2}|[A-Z]\d)\d[A-Z]{1,4}$/;
+const JA_LIKE=/^(J[A-S]|7[J-N]|8[J-N])\d/;
+function isPartial(y){
+  const c=clean(y.f.call.value);
+  if(!c||y.exchSentFor!==null)return false;
+  if(c.includes('?'))return true;
+  if(JA_LIKE.test(c))return !JA_MAP.has(c.replace(/\/\d$/,'')); // 移動運用の /3 などは外して判定
+  return !CALL_RE.test(c);
+}
+const typingNow=y=>Date.now()-y.lastType<1000;
+// 聞き返し: 打ってある部分に「?」を付けて送る（例: JI1P → JI1P?）。部分を含む局だけがコールを返す
+function sendQuery(y){
+  const c=clean(y.f.call.value), text=c.includes('?')?c:c+'?';
+  y.lastQuery=c;
+  sendMsg(y,{text,kind:'HISCALL',hisCall:c.includes('?')?c:'?'+c+'?',query:true},true);
+}
+// 相手局がまだ送っている（または送り終えて0.8秒以内の）無線機ではCQを出さない＝コールを打ち込む時間を残す
+const rxBusy=r=>r.callers.some(c=>c.n&&c.n.end>ac.currentTime-0.8);
+/* 交互CQの見張り（0.25秒ごと）:
+   片方が交信中（聞き返し中など）で交代できない時も、空いている側でCQを繰り返す。
+   送信が何も無い状態が「再CQ待ち」秒続いたら、空いている無線機でCQを出す。 */
+function altWatchdog(){
+  if(!altCQ||!altArmed||!running||tx.cur||tx.pend[0]||tx.pend[1])return;
+  if(Date.now()-lastTxEnd<S.cqRepeat*1000)return;
+  const other=radios[1-lastTxIdx], same=radios[lastTxIdx];
+  // 交互の順番（もう一方を優先）で、空いていればCQ、中途半端なコールなら聞き返し
+  for(const x of [other,same]){
+    if(rxBusy(x)||typingNow(x))continue;
+    if(isIdle(x)){sendMsg(x,cqMsg(x),true);return;}
+    // 直前に同じ無線機で同じ内容を聞き返したばかりなら、交互の順番が来るまで繰り返さない
+    if(isPartial(x)&&!(x===same&&x.lastQuery===clean(x.f.call.value))){sendQuery(x);return;}
+  }
+}
+// Alt CQ は ON/OFF の切替だけ。押しても練習は始まらず、送信もしない。
+// ON の間は、どちらかの送信が終わるたびに、空いているもう一方の無線機でCQを出す（最初のCQは F1 / Enter で自分で出す）
+function updAltBtn(){
+  $('#bAlt').classList.toggle('on',altCQ);
+  $('#bAlt').innerHTML='&#8644; Alt CQ: '+(altCQ?'ON':'OFF');
+}
+function toggleAltCQ(){
+  altCQ=!altCQ; S.altCQ=altCQ; saveSettings(); updAltBtn(); applyAudio();
+  if(tx.cur)rxMute(tx.cur.r); // 送信中に切り替えたらミュートの範囲も合わせる
+  if(altCQ&&tx.cur)altArmed=true; // 送信中にONにしたら、その送信の終わりから交互に入る
+  if(!altCQ)clearTimeout(altTimer);
+}
+// 送信中の受信ミュート。送信している無線機は常にミュート。
+// Alt CQ OFF（1R運用）のときは、もう一方の無線機の受信音（ノイズ）も止める。txr=null で全部戻す
+function rxMute(txr){
+  if(!ac)return;
+  radios.forEach(x=>x.a&&x.a.rx.gain.setTargetAtTime(txr&&(x===txr||!altCQ)?0:1,ac.currentTime,0.004));
+}
+function abortCur(){
+  const c=tx.cur; if(!c)return;
+  if(c.n&&c.n.cancel)c.n.cancel(); stopNode(c.n); rxMute(null);
+  tx.cur=null; setStatus(c.r,'Stopped');
+}
+function stopAll(){
+  clearTimeout(altTimer); altArmed=false; // Escで交互CQも一旦停止（次に自分で送信すると再開）
+  if(ac)abortCur();
+  radios.forEach(r=>{if(tx.pend[r.idx])setStatus(r,'Stopped');}); tx.pend=[null,null]; updInd();
+}
+function fkey(r,n){
+  if(n<1||n>12)return;
+  const k=S.fkeys[n-1], call=clean(r.f.call.value), wipeAfter=/\{WIPE\}/i.test(k.text);
+  // {WIPE}付きは送信前にCall欄が消えるので、その場で確定させる
+  const tpl=wipeAfter?fmt(k.text,r):tplOf(k.text), text=tplText(tpl,r);
+  if(text){
+    if(k.kind==='EXCH'&&call)r.exchSentFor=call;
+    sendMsg(r,{tpl,text,kind:k.kind,hisCall:call});
+  }
+  if(wipeAfter)wipe(r);
+}
+function esm(r){
+  const call=clean(r.f.call.value), zOk=CT().valid(r.f.zone.value.trim());
+  if(!call){fkey(r,1);return;}
+  if(call.includes('?')){sendMsg(r,{tpl:CALLMARK,text:call,kind:'HISCALL',hisCall:call});return;}
+  const exch=()=>{
+    r.exchSentFor=call; r.lastField=r.f.zone; r.f.zone.focus();
+    const tpl=tplOf(S.fkeys[4].text+' '+S.fkeys[1].text);
+    sendMsg(r,{tpl,text:tplText(tpl,r),kind:'EXCH',hisCall:call});
+  };
+  if(r.exchSentFor===null){exch();return;}
+  if(zOk){
+    const text=(r.exchSentFor!==call?call+' ':'')+fmt(S.fkeys[2].text,r);
+    if(logQso(r))sendMsg(r,{text,kind:'TU',hisCall:call});
+    return;
+  }
+  if(r.exchSentFor!==call){exch();return;}
+  fkey(r,8);
+}
+
+/* ================= simulated callers ================= */
+function stopCaller(c){if(c.n){stopNode(c.n);c.n=null;}}
+function newCaller(r){
+  const used=new Set([...r.callers.map(c=>c.call),...setOf(workedTrue,r.band)]);
+  let s; for(let i=0;i<20;i++){s=CT().gen(); if(!used.has(s.call))break;}
+  return {...s,wpm:callerWpm(r),
+    pitch:pickPitch(r,r.callers),amp:rand(0.3,1.0),patience:randi(2,4),n:null};
+}
+function stSend(r,c,text,at){
+  stopCaller(c);
+  c.n=playMorse(r.a.sig,text,c.wpm,c.pitch,c.amp,at??ac.currentTime+rand(0.12,0.4));
+  return c.n.end;
+}
+/* パイル上限の厳守: 呼んでいる局が Pile max を超えたら、超えた分（交信中の局以外）を去らせる。
+   取れずに残った局も数に含めるので、何度CQしても上限を超えない。 */
+function enforcePile(r){
+  while(r.callers.length>S.maxPile){
+    const cand=r.callers.filter(c=>c!==r.qso); if(!cand.length)break;
+    const x=cand[randi(0,cand.length-1)]; stopCaller(x); r.callers=r.callers.filter(c=>c!==x);
+  }
+}
+function callersCall(r,list,addressed){
+  enforcePile(r); list=list.filter(c=>r.callers.includes(c)); // 呼ぶ直前にも必ず上限チェック
+  const base=ac.currentTime+0.12; let last=base;
+  list.forEach(c=>{
+    if(!addressed&&list.length>1&&Math.random()<0.15)return;
+    const txt=Math.random()<0.25?c.call+' '+c.call:c.call;
+    last=Math.max(last,stSend(r,c,txt,base+rand(0,0.7)));
+  });
+  if(!addressed)scheduleIdle(r,last);
+}
+function scheduleIdle(r,last){
+  clearTimeout(r.idleTimer);
+  r.idleTimer=setTimeout(()=>{
+    if(!running||(tx.cur&&tx.cur.r===r)||tx.pend[r.idx]||r.qso)return;
+    r.callers.forEach(c=>c.patience--); r.callers=r.callers.filter(c=>c.patience>0);
+    if(r.callers.length)callersCall(r,r.callers);
+  },Math.max(0,(last-ac.currentTime+rand(2.0,3.5))*1000));
+}
+const exchOf=c=>(Math.random()<0.2?'TU ':'')+'5NN '+c.exch;
+function bestMatch(r,hc){
+  let best=null,bd=99;
+  for(const c of r.callers){const d=lev(hc,c.call); if(d<bd||(d===bd&&Math.random()<0.5)){bd=d;best=c;}}
+  return {c:best,d:bd};
+}
+function respond(r,msg){
+  const k=msg.kind, hc=msg.hisCall||'';
+  if(k==='CQ'||k==='TU'||k==='B4'){
+    if(r.qso&&k!=='CQ'){const q=r.qso; stopCaller(q); r.callers=r.callers.filter(c=>c!==q);}
+    r.qso=null;
+    r.callers.forEach(c=>c.patience--); r.callers=r.callers.filter(c=>c.patience>0);
+    enforcePile(r);
+    const n=Math.min(poisson(S.activity),Math.max(0,S.maxPile-r.callers.length));
+    for(let i=0;i<n;i++)r.callers.push(newCaller(r));
+    callersCall(r,r.callers);
+    return;
+  }
+  if(k==='HISCALL'||k==='EXCH'){
+    if(hc.includes('?')){
+      const re=new RegExp('^'+hc.split('?').map(s=>s.replace(/[^A-Z0-9]/g,m=>'\\'+m)).join('.*')+'$');
+      let m=r.callers.filter(c=>re.test(c.call));
+      // 当てはまる局がいなければ、打ち間違いを考えて一番近い局（2文字違いまで）が応答
+      if(!m.length){const p=hc.replace(/\?/g,''); const b=p?bestMatch(r,p):{}; if(b.c&&b.d<=2)m=[b.c];}
+      // 部分コール問い合わせ: 当てはまる局だけが応答（当てはまらない局は呼ばない）
+      clearTimeout(r.idleTimer);
+      if(m.length)callersCall(r,m,true);
+      return;
+    }
+    let c=null,d=99;
+    if(!hc&&r.qso){c=r.qso;d=0;} else if(hc)({c,d}=bestMatch(r,hc));
+    const thr=hc.length>=4?2:1;
+    if(c&&d<=thr){
+      r.qso=c; clearTimeout(r.idleTimer);
+      if(k==='EXCH')stSend(r,c,d===0?exchOf(c):c.call+' '+exchOf(c));
+      else stSend(r,c,d===0?c.call:c.call+' '+c.call);
+    }else if(hc){
+      // 指定したコールに該当する局がいない: そのコールを含む局だけがコールを返し、他の局は呼ばずに待つ
+      r.qso=null; clearTimeout(r.idleTimer);
+      const part=r.callers.filter(x=>x.call.includes(hc)||hc.includes(x.call));
+      if(part.length)callersCall(r,part,true);
+    }else{
+      r.qso=null;
+      r.callers.forEach(x=>x.patience--); r.callers=r.callers.filter(x=>x.patience>0);
+      callersCall(r,r.callers);
+    }
+    return;
+  }
+  if(k==='QM'){if(r.qso)stSend(r,r.qso,r.qso.call); else callersCall(r,r.callers); return;}
+  if(k==='AGN'){if(r.qso)stSend(r,r.qso,r.qso.exch+' '+r.qso.exch); else callersCall(r,r.callers); return;}
+  // OTHER: no reaction
+}
+
+/* ================= session ================= */
+let running=false,t0=0,tEnd=0,ticker=null;
+function startSession(){
+  ensureAudio();
+  qsos.length=0; workedLog={}; workedTrue={}; $('#logbody').innerHTML='';
+  radios.forEach(r=>{r.callers.forEach(stopCaller); r.callers=[]; r.qso=null; r.wantFocus=false; r.a.ng.gain.setTargetAtTime(noiseLvl(r),ac.currentTime,0.05); updDupe(r);});
+  running=true; t0=Date.now(); tEnd=t0+S.duration*60000;
+  $('#bStart').innerHTML='&#9632; Stop'; $('#bStart').classList.add('run');
+  clearInterval(ticker); ticker=setInterval(()=>{renderInfo(); altWatchdog(); focusWatch(); if(Date.now()>=tEnd)stopSession(true);},250);
+  renderInfo();
+}
+function stopSession(show){
+  if(!running)return;
+  running=false; clearInterval(ticker); stopAll();
+  radios.forEach(r=>{clearTimeout(r.idleTimer); r.callers.forEach(stopCaller); r.callers=[]; r.qso=null; r.wantFocus=false;
+    if(ac)r.a.ng.gain.setTargetAtTime(0,ac.currentTime,0.05);});
+  $('#bStart').innerHTML='&#9654; Start'; $('#bStart').classList.remove('run');
+  renderInfo(); if(show)showResult();
+}
+function showResult(){
+  const el=Math.max(1,(Math.min(Date.now(),tEnd)-t0)/1000), ok=qsos.filter(q=>q.ok).length;
+  const rows=[['QSO数',qsos.length],['正解QSO',ok],['エラー',qsos.length-ok],
+    ['正解率',qsos.length?Math.round(ok/qsos.length*100)+'%':'-'],['平均レート',Math.round(qsos.length/el*3600)+' /h'],
+    ['R1 (Left)',qsos.filter(q=>q.radio==='R1').length],['R2 (Right)',qsos.filter(q=>q.radio==='R2').length],
+    ['経過時間',Math.floor(el/60)+':'+pad(Math.floor(el%60))]];
+  $('#resTbl').innerHTML=rows.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+  openModal('#mResult');
+}
+
+/* ================= info window ================= */
+function renderInfo(){
+  const bands=[...new Set([...radios.map(r=>r.band),...qsos.map(q=>q.band)])].sort((a,b)=>BANDS[a]-BANDS[b]);
+  let tq=0,tz=0,te=0;
+  const rows=bands.map(b=>{const qs=qsos.filter(q=>q.band===b),z=new Set(qs.filter(q=>q.ok).map(q=>CT().mult(q.zone))).size,e=qs.filter(q=>!q.ok).length;
+    tq+=qs.length;tz+=z;te+=e;return `<tr><td>${b}</td><td>${qs.length}</td><td>${z}</td><td>${e}</td></tr>`;}).join('');
+  $('#sumtbl').innerHTML=`<tr><th>Band</th><th>QSOs</th><th>${CT().multLabel}</th><th>Err</th></tr>${rows}<tr class="tot"><td>Total</td><td>${tq}</td><td>${tz}</td><td>${te}</td></tr>`;
+  const now=Date.now(), el=running?(now-t0)/1000:(qsos.length?(Math.min(now,tEnd)-t0)/1000:0);
+  const lastN=k=>{const l=qsos.slice(-k); if(l.length<2)return '-'; const sp=(l[l.length-1].ts-l[0].ts)/1000; return sp>0?Math.round((l.length-1)/sp*3600):'-';};
+  $('#rates').innerHTML=`<span>Last 10</span><b>${lastN(10)} /h</b><span>Last 100</span><b>${lastN(100)} /h</b><span>Session</span><b>${el>5?Math.round(qsos.length/el*3600):'-'} /h</b>`;
+  const left=running?Math.max(0,(tEnd-now)/1000):S.duration*60;
+  $('#tLeft').textContent=Math.floor(left/60)+':'+pad(Math.floor(left%60));
+}
+function renderSo2r(){
+  $('#so2r').innerHTML=radios.map(r=>{
+    const st=tx.cur&&tx.cur.r===r?'<span class="ind on tx">TX</span>':tx.pend[r.idx]?'<span class="ind q">Q</span>':'<span class="ind">TX</span>';
+    const fx=r.idx===focusIdx?'<span class="ind on rx">RX</span>':'<span class="ind">RX</span>';
+    return `<div class="rbox"><div class="n">R${r.idx+1} · ${r.band} · ${S.wpm[r.idx]}wpm ${fx} ${st}</div><div class="s">${esc(r.status)}</div></div>`;
+  }).join('');
+}
+
+/* ================= settings / modals ================= */
+const openModal=id=>$(id).classList.add('open');
+const closeModal=()=>{document.querySelectorAll('.mbg.open').forEach(m=>m.classList.remove('open')); (radios[focusIdx].lastField||radios[focusIdx].f.call).focus();};
+const modalOpen=()=>!!document.querySelector('.mbg.open');
+function fillSettings(s){
+  $('#s-mycall').value=s.myCall; $('#s-myzone').value=s.myZone; $('#s-w1').value=s.wpm[0]; $('#s-w2').value=s.wpm[1]; $('#s-sep').value=s.minSep;
+  renderDist(s.speedDist);
+  $('#s-dur').value=s.duration; $('#s-pile').value=s.maxPile; $('#s-act').value=s.activity; $('#s-gap').value=s.altGap; $('#s-rep').value=s.cqRepeat; $('#s-follow').checked=s.focusFollow;
+  $('#s-n1').value=s.noise[0]; $('#s-n2').value=s.noise[1];
+  $('#s-contest').value=s.contest; $('#s-jano').value=s.jaNo; $('#s-pwr').value=s.power; $('#s-step').value=s.speedStep;
+  $('#s-p1').value=s.pitch[0]; $('#s-p2').value=s.pitch[1];
+  $('#s-side').value=s.sidetone; $('#s-vol').value=s.volume;
+  $('#s-b1').value=s.bw[0]; $('#s-b2').value=s.bw[1]; $('#s-sig').value=s.sigLevel;
+}
+function num(id,def,lo,hi){const v=parseFloat($(id).value);return isFinite(v)?Math.min(hi,Math.max(lo,v)):def;}
+function applySettings(){
+  S.myCall=clean($('#s-mycall').value).replace(/\?/g,'')||DEF.myCall;
+  S.myZone=Math.round(num('#s-myzone',25,1,40));
+  S.wpm=[Math.round(num('#s-w1',28,10,60)),Math.round(num('#s-w2',28,10,60))]; S.minSep=num('#s-sep',50,0,300);
+  const dist=readDist().filter(x=>x.w>0&&isFinite(x.v)); S.speedDist=dist.length?dist:clone(DEF.speedDist);
+  S.duration=num('#s-dur',10,1,240); S.activity=num('#s-act',1.6,0.2,5); S.maxPile=Math.round(num('#s-pile',4,1,10)); radios.forEach(enforcePile); S.altGap=num('#s-gap',0,0,3000); S.cqRepeat=num('#s-rep',1.5,0.5,10); S.focusFollow=$('#s-follow').checked;
+  S.noise=[num('#s-n1',.4,0,1),num('#s-n2',.4,0,1)];
+  const jn=$('#s-jano').value.replace(/\D/g,''); if(JA_NO.has(jn))S.jaNo=jn;
+  S.power=$('#s-pwr').value; S.speedStep=Math.round(num('#s-step',2,1,20));
+  if($('#s-contest').value!==S.contest)setContest($('#s-contest').value);
+  if(ac&&running)radios.forEach(r=>r.a.ng.gain.setTargetAtTime(noiseLvl(r),ac.currentTime,0.03));
+  S.pitch=[num('#s-p1',600,300,1000),num('#s-p2',650,300,1000)]; S.sidetone=num('#s-side',.35,0,1); S.volume=num('#s-vol',.8,0,1);
+  S.bw=[num('#s-b1',250,50,2400),num('#s-b2',250,50,2400)]; S.sigLevel=num('#s-sig',1,0.2,2);
+  saveSettings(); refreshAll();
+  if(ac){master.gain.value=S.volume*2; radios.forEach(r=>{r.a.sig.gain.value=S.sigLevel; applyRxFilter(r);});}
+  radios.forEach(r=>setRx(r,NaN,NaN)); applySide();
+}
+function setContest(id){
+  if(!CONTESTS[id])return;
+  if(running)stopSession(false);
+  S.contest=id; saveSettings();
+  radios.forEach(r=>{r.callers.forEach(stopCaller); r.callers=[]; r.qso=null; wipe(r);});
+  refreshAll(); setFocus(radios[focusIdx]);
+}
+const ctOpts=()=>Object.entries(CONTESTS).map(([k,c])=>`<option value="${k}">${c.name}</option>`).join('');
+$('#contestSel').innerHTML=ctOpts(); $('#s-contest').innerHTML=ctOpts();
+$('#contestSel').addEventListener('change',e=>setContest(e.target.value));
+$('#pileSel').innerHTML=Array.from({length:10},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
+$('#pileSel').addEventListener('change',e=>{S.maxPile=+e.target.value; saveSettings(); radios.forEach(enforcePile); setFocus(radios[focusIdx]);});
+function refreshAll(){
+  $('#tMy').textContent=S.myCall;
+  $('#pileSel').value=String(S.maxPile);
+  $('#tContest').textContent=CT().short; $('#contestSel').value=S.contest; $('#thExch').textContent=CT().exLabel;
+  radios.forEach(updTitle); updFkeys(); renderInfo(); renderSo2r(); renderCheck();
+}
+/* ---- 相手局速度分布の表 ---- */
+const DIST_MODES=[['pct','自分の速度の %'],['rel','自分の速度 ± WPM'],['abs','固定 WPM']];
+function renderDist(rows){
+  $('#s-dist').innerHTML=rows.map(()=>`<tr>
+    <td><input type="number" class="d-w" min="0" max="100" step="5"></td>
+    <td><select class="d-m">${DIST_MODES.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></td>
+    <td><input type="number" class="d-v"></td><td class="ex"></td>
+    <td><button type="button" class="d-del" title="削除">&#10005;</button></td></tr>`).join('');
+  [...$('#s-dist').rows].forEach((tr,i)=>{
+    tr.querySelector('.d-w').value=rows[i].w; tr.querySelector('.d-m').value=rows[i].mode; tr.querySelector('.d-v').value=rows[i].v;
+  });
+  updDist();
+}
+function readDist(){
+  return [...$('#s-dist').rows].map(tr=>({w:parseFloat(tr.querySelector('.d-w').value)||0,mode:tr.querySelector('.d-m').value,v:parseFloat(tr.querySelector('.d-v').value)}));
+}
+function updDist(){
+  const w1=parseInt($('#s-w1').value,10)||S.wpm[0], w2=parseInt($('#s-w2').value,10)||S.wpm[1];
+  const rows=readDist(), sum=rows.reduce((s,x)=>s+x.w,0);
+  [...$('#s-dist').rows].forEach((tr,i)=>{
+    const x=rows[i];
+    tr.querySelector('.ex').textContent=isFinite(x.v)?`${distWpm(x,w1)} / ${distWpm(x,w2)} wpm`:'-';
+  });
+  const el=$('#sDistSum'); el.textContent=`合計 ${sum}%`+(sum!==100?'（合計が100でなくても比率として扱います）':'');
+  el.classList.toggle('bad',sum<=0);
+}
+$('#s-dist').addEventListener('input',updDist);
+$('#s-dist').addEventListener('change',e=>{
+  if(e.target.classList.contains('d-m')){ // 決め方を変えたら値を妥当な初期値に
+    const v=e.target.closest('tr').querySelector('.d-v'); v.value={pct:100,rel:0,abs:S.wpm[0]}[e.target.value];
+  }
+  updDist();
+});
+$('#s-dist').addEventListener('click',e=>{const b=e.target.closest('.d-del'); if(b){b.closest('tr').remove(); updDist();}});
+$('#sDistAdd').onclick=()=>{const rows=readDist(); rows.push({w:10,mode:'pct',v:100}); renderDist(rows);};
+['#s-w1','#s-w2'].forEach(id=>$(id).addEventListener('input',updDist));
+$('#bSettings').onclick=()=>{fillSettings(S);openModal('#mSettings');};
+$('#sDefault').onclick=()=>fillSettings(clone(DEF));
+$('#sCancel').onclick=closeModal;
+$('#sOk').onclick=()=>{applySettings();closeModal();};
+$('#bHelp').onclick=()=>openModal('#mHelp');
+$('#hClose').onclick=closeModal; $('#rClose').onclick=closeModal;
+$('#bStart').onclick=()=>{running?stopSession(true):startSession(); radios[focusIdx].f.call.focus();};
+$('#bMute').onclick=toggleMute;
+$('#bAlt').onclick=()=>{toggleAltCQ(); (radios[focusIdx].lastField||radios[focusIdx].f.call).focus();};
+document.querySelectorAll('.mainbar button').forEach(b=>b.addEventListener('mousedown',e=>e.preventDefault()));
+// Check Window: クリックしたコールを、その欄（R1/R2）の Call 欄へ入れて、その窓にフォーカス
+document.querySelectorAll('.chkpane').forEach(p=>p.addEventListener('mousedown',e=>{
+  e.preventDefault();
+  const r=radios[+p.dataset.r], s=e.target.closest('span[data-c]');
+  if(focusIdx!==r.idx)setFocus(r,false);
+  if(!s){(r.lastField||r.f.call).focus(); return;}
+  r.f.call.value=s.dataset.c; r.f.call.focus();
+  r.f.call.dispatchEvent(new Event('input',{bubbles:true}));
+}));
+
+/* ================= keyboard ================= */
+document.addEventListener('keydown',e=>{
+  const ime=e.isComposing||e.keyCode===229||e.key==='Process';
+  // 「=」で R1/R2 の入力窓を切替。日本語入力ON中でも物理キーで判定する
+  // (JISキーボード: Shift + 「-」キー / USキーボード: 「=」キー)
+  const isEq=e.key==='='||e.key==='＝'||(ime&&((e.code==='Minus'&&e.shiftKey)||(e.code==='Equal'&&!e.shiftKey)));
+  if(isEq&&!fkEdit&&!modalOpen()&&!(document.activeElement&&/^(wpm|pitch)$/.test(document.activeElement.className))){
+    e.preventDefault(); setFocus(radios[1-focusIdx],true);
+    // 日本語入力が「＝」を入力欄に残した場合に取り除く
+    setTimeout(()=>radios.forEach(r=>{for(const f of [r.f.call,r.f.zone]){const v=f.value.replace(/[=＝]/g,''); if(v!==f.value)f.value=v;}}),0);
+    return;
+  }
+  if(ime)return; // 日本語入力の変換確定Enterなどは無視
+  if(fkEdit){
+    if(e.key==='Escape'){e.preventDefault();closeFkPop();}
+    else if(e.key==='Enter'&&e.target.tagName!=='SELECT'){e.preventDefault();saveFkPop();closeFkPop();}
+    return;
+  }
+  if(modalOpen()){
+    if(e.key==='Escape'){e.preventDefault();closeModal();}
+    else if(e.key==='Enter'&&$('#mSettings').classList.contains('open')){e.preventDefault();applySettings();closeModal();}
+    else if(e.key==='Enter'){e.preventDefault();closeModal();}
+    return;
+  }
+  const r=radios[focusIdx], k=e.key, ae=document.activeElement;
+  if(ae&&(ae.classList.contains('wpm')||ae.classList.contains('pitch'))&&k==='Enter'){e.preventDefault(); ae.dispatchEvent(new Event('change')); ae.blur(); setFocus(r); return;}
+  const fm=/^F(\d{1,2})$/.exec(k);
+  if(fm){e.preventDefault(); fkey(r,+fm[1]); return;}
+  if(e.altKey&&/^Digit\d$/.test(e.code)){e.preventDefault(); fkey(r,(+e.code.slice(5))||10); return;}
+  if(e.altKey&&e.code==='KeyQ'){e.preventDefault(); toggleAltCQ(); return;}
+  if(e.altKey&&e.code==='KeyM'){e.preventDefault(); toggleMute(); return;}
+  if(k==='PageUp'||k==='PageDown'){e.preventDefault(); setWpm(r,S.wpm[r.idx]+(k==='PageUp'?2:-2)); return;}
+  if(k==='Enter'){ if(ae&&ae.tagName==='SELECT')return; e.preventDefault(); (e.ctrlKey||e.metaKey)?logQso(r):esm(r); return;}
+  if(k==='Escape'){e.preventDefault(); stopAll(); return;}
+  if(k==='Pause'){e.preventDefault(); setFocus(radios[1-focusIdx]); return;}
+  if(k==='`'){e.preventDefault(); cycleAudio(); return;}
+  if((e.altKey||e.ctrlKey)&&(k==='ArrowLeft'||k==='ArrowRight')){e.preventDefault(); setFocus(radios[k==='ArrowLeft'?0:1]); return;}
+  if(e.altKey&&e.code==='KeyW'){e.preventDefault(); wipe(r); return;}
+  if((k===' '||k==='Tab')&&(ae===r.f.call||ae===r.f.zone)){e.preventDefault(); (ae===r.f.call?r.f.zone:r.f.call).focus(); return;}
+  if(k==='Tab'){e.preventDefault(); r.f.call.focus(); return;}
+  if(k.length===1&&!e.metaKey&&!e.ctrlKey&&!(ae&&/INPUT|SELECT|ASCII-FIELD/.test(ae.tagName)))(r.lastField||r.f.call).focus();
+});
+
+refreshAll(); applySide(); updAltBtn(); setFocus(radios[0]);
+</script>
+</body>
+</html>
