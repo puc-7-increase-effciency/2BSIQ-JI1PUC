@@ -155,6 +155,25 @@ table.dist button{padding:0 6px;height:22px}
 .result{font-size:14px}
 .result td{padding:3px 10px}
 .result td:last-child{text-align:right;font:bold 15px var(--mono);color:#fff}
+/* 結果: ピークレートとセッショングラフ */
+.res-h{margin:14px 0 6px;font-size:12px;font-weight:bold;color:var(--menu-fg)}
+table.peak{border-collapse:collapse;width:100%;font:13px var(--mono)}
+table.peak th{font:12px var(--font);color:var(--muted);text-align:right;padding:2px 8px;border-bottom:1px solid #444;font-weight:normal}
+table.peak th:first-child,table.peak td:first-child{text-align:left}
+table.peak td{text-align:right;padding:3px 8px;border-bottom:1px solid var(--grid-line)}
+table.peak td.rate{font-weight:bold;color:#fff}
+.schart{position:relative;background:var(--grid-bg);border:1px solid #3a3a3e;padding:6px 4px 2px}
+.schart svg{display:block;width:100%;height:auto}
+.schart .bar{fill:#4a90d9;pointer-events:none}
+.schart .bar.hov{fill:#7ab4ee}
+.schart .grid{stroke:#2c2c30;stroke-width:1}
+.schart .base{stroke:#5a5a60;stroke-width:1}
+.schart .avg{stroke:#c8c8cf;stroke-width:1.5;stroke-dasharray:4 3}
+.schart text{fill:var(--muted);font:11px var(--font)}
+.schart .stip{position:absolute;pointer-events:none;background:#000;border:1px solid #555;color:#fff;font:12px var(--mono);padding:3px 7px;white-space:nowrap;display:none;z-index:2}
+.schart .cap{display:flex;gap:14px;justify-content:flex-end;font:11px var(--font);color:var(--muted);padding:2px 6px 0}
+.schart .cap i{display:inline-block;width:10px;height:10px;background:#4a90d9;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.schart .cap i.avgk{width:14px;height:0;background:none;border-top:2px dashed #c8c8cf;border-radius:0;vertical-align:3px}
 /* F-key context popup */
 .pop{position:fixed;z-index:20;width:360px;display:none}
 .pop.open{display:flex}
@@ -172,6 +191,7 @@ table.dist button{padding:0 6px;height:22px}
     <div class="titlebar"><span class="ttl">2BSIQ Trainer - <span id="tMy"></span> - <span id="tContest"></span> CW (Practice)</span><span class="wb"><i>&#8211;</i><i>&#9744;</i><i>&#10005;</i></span></div>
     <div class="menubar">
       <button id="bStart">&#9654; Start</button>
+      <button id="bResult" title="直前の練習の結果を見る" disabled>&#128202; Result</button>
       <button id="bMute" title="自局サイドトーンのミュート (Alt+M)">&#128266; Sidetone</button>
       <button id="bAlt" title="R1/R2 交互CQ (Alt+Q)">&#8644; Alt CQ</button>
       <button id="bSettings">Config…</button>
@@ -271,7 +291,7 @@ table.dist button{padding:0 6px;height:22px}
       <tr><td>&lt; &gt; / &gt; &lt;</td><td>Fキーの送信内容で &lt;…&gt; は囲んだ中だけ +2 WPM、&gt;…&lt; は −2 WPM。例: &lt;JI1PUC&gt; TEST (変化量はConfig)</td></tr>
       <tr><td>CQ WW</td><td>コールを入れると cty.dat からゾーンが自動で入る（推測値）</td></tr><tr><td>ALL JA</td><td>ナンバー欄に 都府県支庁No+電力 を入力 (例: 10H, 101M)。実在局のコールを入れると都府県支庁Noが自動で入る（推測値なので聞いて直す）。電力は自分で入力</td></tr>
       <tr><td>Alt+Q</td><td>Alt CQ (交互CQ) ON/OFF</td></tr>
-      <tr><td>= / ¥ / Pause</td><td>入力先の無線機を切替</td></tr>
+      <tr><td>Result ボタン</td><td>練習を止めた後に、直前の練習の結果（ピークレート・グラフ）をもう一度見る</td></tr><tr><td>= / ¥ / Pause</td><td>入力先の無線機を切替</td></tr>
       <tr><td>Alt+← / Alt+→</td><td>入力先を R1 / R2 へ</td></tr>
       <tr><td>PageUp / PageDown</td><td>入力先無線機のCW速度 +2 / −2 WPM</td></tr>
       <tr><td>`</td><td>受信音声：Stereo → Focus(入力先のみ) → Mono</td></tr>
@@ -290,7 +310,10 @@ table.dist button{padding:0 6px;height:22px}
 <!-- Result -->
 <div class="mbg" id="mResult"><div class="win dlg">
   <div class="titlebar"><span class="ttl">Session Result</span></div>
-  <div class="body"><table class="result" id="resTbl"></table></div>
+  <div class="body"><table class="result" id="resTbl"></table>
+    <div class="res-h">Peak Rate（各時間で最もQSOが多かった区間）</div><table class="peak" id="resPeak"></table>
+    <div class="res-h">Session</div><div class="schart" id="resChart"></div>
+  </div>
   <div class="foot"><button id="rClose">OK</button></div>
 </div></div>
 
@@ -1214,7 +1237,7 @@ function startSession(){
   ensureAudio();
   qsos.length=0; workedLog={}; workedTrue={}; $('#logbody').innerHTML='';
   radios.forEach(r=>{r.callers.forEach(stopCaller); r.callers=[]; r.qso=null; r.wantFocus=false; r.a.ng.gain.setTargetAtTime(noiseLvl(r),ac.currentTime,0.05); updDupe(r);});
-  running=true; t0=Date.now(); tEnd=t0+S.duration*60000;
+  running=true; t0=Date.now(); tEnd=t0+S.duration*60000; $('#bResult').disabled=true;
   $('#bStart').innerHTML='&#9632; Stop'; $('#bStart').classList.add('run');
   clearInterval(ticker); ticker=setInterval(()=>{renderInfo(); altWatchdog(); focusWatch(); if(Date.now()>=tEnd)stopSession(true);},250);
   renderInfo();
@@ -1222,9 +1245,11 @@ function startSession(){
 function stopSession(show){
   if(!running)return;
   running=false; clearInterval(ticker); stopAll();
+  tEnd=Math.min(Date.now(),tEnd); // 途中で止めたら、その時刻を終了時刻にする（結果を後から開いても経過時間が延びない）
   radios.forEach(r=>{clearTimeout(r.idleTimer); r.callers.forEach(stopCaller); r.callers=[]; r.qso=null; r.wantFocus=false;
     if(ac)r.a.ng.gain.setTargetAtTime(0,ac.currentTime,0.05);});
   $('#bStart').innerHTML='&#9654; Start'; $('#bStart').classList.remove('run');
+  $('#bResult').disabled=false;
   renderInfo(); if(show)showResult();
 }
 function showResult(){
@@ -1234,7 +1259,57 @@ function showResult(){
     ['R1 (Left)',qsos.filter(q=>q.radio==='R1').length],['R2 (Right)',qsos.filter(q=>q.radio==='R2').length],
     ['経過時間',Math.floor(el/60)+':'+pad(Math.floor(el%60))]];
   $('#resTbl').innerHTML=rows.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+  renderPeaks(el); renderSessionChart(el);
   openModal('#mResult');
+}
+const mmss=s=>Math.floor(s/60)+':'+pad(Math.floor(s%60));
+/* ---- ピークレート: 各時間幅で、QSO数が最も多かった区間 ----
+   区間はQSOの時刻を起点にずらして探す（N1MM のレート表示と同じ考え方）。経過時間より長い幅は出さない */
+function renderPeaks(el){
+  const ts=qsos.map(q=>q.ts).sort((a,b)=>a-b), wins=[1,5,10,15,30,60].filter((w,i)=>i===0||w*60<=el+1);
+  const rows=wins.map(w=>{
+    const W=w*60000; let best=0,bi=0;
+    for(let i=0,j=0;i<ts.length;i++){while(j<ts.length&&ts[j]<ts[i]+W)j++; if(j-i>best){best=j-i;bi=i;}}
+    const from=best?(ts[bi]-t0)/1000:0;
+    return `<tr><td>${w}分</td><td>${best}</td><td class="rate">${Math.round(best*60/w)} /h</td><td>${best?mmss(from)+' – '+mmss(Math.min(el,from+w*60)):'-'}</td></tr>`;
+  });
+  $('#resPeak').innerHTML='<tr><th>時間</th><th>QSO</th><th>レート</th><th>区間（開始からの経過）</th></tr>'+rows.join('');
+}
+/* ---- セッショングラフ: 一定時間ごとのQSO数（棒）と平均（破線）。棒にマウスを乗せると詳細 ---- */
+function renderSessionChart(el){
+  const box=$('#resChart'), bin=el<=1800?60:el<=7200?300:600, nb=Math.max(1,Math.ceil(el/bin));
+  const cnt=new Array(nb).fill(0);
+  for(const q of qsos){const i=Math.min(nb-1,Math.floor((q.ts-t0)/1000/bin)); if(i>=0)cnt[i]++;}
+  const W=560,H=190,L=34,R=8,T=10,B=24,pw=W-L-R,ph=H-T-B;
+  const mx=Math.max(1,...cnt), step=Math.max(1,Math.ceil(mx/4)), top=step*Math.ceil(mx/step);
+  const y=v=>T+ph-v/top*ph, slot=pw/nb, gap=Math.min(2,slot*0.25), bw=Math.max(1,slot-gap);
+  const avg=qsos.length/(el/bin);
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${bin/60}分ごとのQSO数">`;
+  for(let v=0;v<=top;v+=step)s+=`<line class="${v?'grid':'base'}" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  const lab=Math.max(1,Math.ceil(nb/8)); // X軸ラベルは8個程度まで
+  cnt.forEach((c,i)=>{
+    const x=L+i*slot+gap/2, h=c/top*ph, r=Math.min(4,bw/2,h);
+    s+=`<rect class="hit" data-i="${i}" x="${L+i*slot}" y="${T}" width="${slot}" height="${ph}" fill="transparent"/>`;
+    s+=h>0?`<path class="bar" d="M${x},${T+ph} V${T+ph-h+r} Q${x},${T+ph-h} ${x+r},${T+ph-h} H${x+bw-r} Q${x+bw},${T+ph-h} ${x+bw},${T+ph-h+r} V${T+ph} Z"/>`:'<path class="bar"/>';
+    if(i%lab===0)s+=`<text x="${L+i*slot}" y="${H-8}" text-anchor="start">${i*bin/60}分</text>`;
+  });
+  if(qsos.length)s+=`<line class="avg" x1="${L}" x2="${W-R}" y1="${y(avg)}" y2="${y(avg)}"/>`;
+  s+='</svg>';
+  box.innerHTML=s+`<div class="cap"><span><i></i>${bin/60}分ごとのQSO数</span><span><i class="avgk"></i>平均 ${avg.toFixed(1)}</span></div><div class="stip"></div>`;
+  const tip=box.querySelector('.stip');
+  box.querySelectorAll('.hit').forEach(h=>{
+    const i=+h.dataset.i, bar=h.nextElementSibling;
+    h.addEventListener('mouseenter',()=>{
+      bar.classList.add('hov');
+      const a=i*bin, b=Math.min(el,(i+1)*bin), span=Math.max(1,b-a);
+      tip.textContent=`${mmss(a)} – ${mmss(b)}   ${cnt[i]} QSO  (${Math.round(cnt[i]*3600/span)} /h)`;
+      tip.style.display='block';
+      const bx=h.getBoundingClientRect(), cb=box.getBoundingClientRect();
+      let left=bx.left-cb.left+bx.width/2-tip.offsetWidth/2;
+      tip.style.left=Math.max(2,Math.min(cb.width-tip.offsetWidth-2,left))+'px'; tip.style.top='2px';
+    });
+    h.addEventListener('mouseleave',()=>{bar.classList.remove('hov'); tip.style.display='none';});
+  });
 }
 
 /* ================= info window ================= */
@@ -1352,6 +1427,7 @@ $('#bHelp').onclick=()=>openModal('#mHelp');
 $('#hClose').onclick=closeModal; $('#rClose').onclick=closeModal;
 $('#bStart').onclick=()=>{running?stopSession(true):startSession(); radios[focusIdx].f.call.focus();};
 $('#bMute').onclick=toggleMute;
+$('#bResult').onclick=()=>{if(!running&&t0)showResult();};
 $('#bAlt').onclick=()=>{toggleAltCQ(); (radios[focusIdx].lastField||radios[focusIdx].f.call).focus();};
 document.querySelectorAll('.mainbar button').forEach(b=>b.addEventListener('mousedown',e=>e.preventDefault()));
 // Check Window: クリックしたコールを、その欄（R1/R2）の Call 欄へ入れて、その窓にフォーカス
