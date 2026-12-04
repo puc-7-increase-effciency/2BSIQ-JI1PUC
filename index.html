@@ -283,26 +283,20 @@ table.peak td.rate{font-weight:bold;color:#fff}
 <div class="mbg" id="mHelp"><div class="win dlg">
   <div class="titlebar"><span class="ttl">Help - 操作方法</span></div>
   <div class="body help">
-    <p>左右2台の無線機でCQを出し、片方の送信中にもう片方を聞いてQSOを進める練習です。音声は <b>R1 = 左耳 / R2 = 右耳</b>。送信は同時に1台だけで、もう片方の送信中に押したメッセージは<b>待機(Q)</b>し、送信終了後に続けて送出されます。</p>
-    <p><b>Alt CQ</b> はON/OFFの切替ボタンです（押しても練習は始まりません）。ONの状態でF1かEnterでCQを出すと、空いている(Call欄が空の)無線機でR1→R2→R1…と交互にCQを出し続けます。Call欄に入力するとその無線機のCQは止まり、QSOが終わると再開します。交互の順番が来た時にCall欄が中途半端なコール（JI1P、JI1? など）のままなら、自動で <b>JI1P?</b> と聞き返します（これも交互送信の1回として扱います）。</p>
-    <p><b>送信が終わると、その無線機の窓に入力が移ります</b>（呼んできた局をすぐ打ち込めます）。ただし今まさに入力中の時、新しいコールを打ちかけで未送信の時、<b>ナンバー入力画面で相手のナンバーを待っている時</b>は移りません（ログした後に移ります）。Configで無効化できます。</p>
     <table>
+      <tr><td>F1〜F12</td><td>メッセージ送出 (Macは fn+F、または Option+1〜0)。右クリックで内容を編集</td></tr>
       <tr><td>Enter</td><td>ESM：Call空→CQ / Call入力済→コール+ナンバー / ナンバー入力済→TU送出してログ</td></tr>
-      <tr><td>&lt; &gt; / &gt; &lt;</td><td>Fキーの送信内容で &lt;…&gt; は囲んだ中だけ +2 WPM、&gt;…&lt; は −2 WPM。例: &lt;JI1PUC&gt; TEST (変化量はConfig)</td></tr>
-      <tr><td>CQ WW</td><td>コールを入れると cty.dat からゾーンが自動で入る（推測値）</td></tr><tr><td>ALL JA</td><td>ナンバー欄に 都府県支庁No+電力 を入力 (例: 10H, 101M)。実在局のコールを入れると都府県支庁Noが自動で入る（推測値なので聞いて直す）。電力は自分で入力</td></tr>
-      <tr><td>Alt+Q</td><td>Alt CQ (交互CQ) ON/OFF</td></tr>
-      <tr><td>Result ボタン</td><td>練習を止めた後に、直前の練習の結果（ピークレート・グラフ）をもう一度見る</td></tr><tr><td>= / ¥ / Pause</td><td>入力先の無線機を切替</td></tr>
-      <tr><td>Alt+← / Alt+→</td><td>入力先を R1 / R2 へ</td></tr>
-      <tr><td>PageUp / PageDown</td><td>入力先無線機のCW速度 +2 / −2 WPM</td></tr>
-      <tr><td>`</td><td>受信音声：Stereo → Focus(入力先のみ) → Mono</td></tr>
-      <tr><td>F1〜F12</td><td>メッセージ送出 (Macは fn+F、または Option+1〜0)。<b>右クリックで内容を編集</b></td></tr>
-      <tr><td>Alt+W</td><td>Wipe(入力欄クリア)</td></tr>
+      <tr><td>Ctrl+Enter</td><td>送信せずにログ</td></tr>
       <tr><td>Esc</td><td>送信停止(待機中も破棄)</td></tr>
       <tr><td>Space / Tab</td><td>Call ⇔ ナンバー欄 の移動</td></tr>
-      <tr><td>Ctrl+Enter</td><td>送信せずにログ</td></tr>
+      <tr><td>Alt+W</td><td>Wipe(入力欄クリア)</td></tr>
+      <tr><td>= / ¥ / Pause</td><td>入力先の無線機を切替</td></tr>
+      <tr><td>Alt+← / Alt+→</td><td>入力先を R1 / R2 へ</td></tr>
+      <tr><td>Alt+Q</td><td>Alt CQ (交互CQ) ON/OFF</td></tr>
+      <tr><td>Alt+M</td><td>サイドトーン ミュート ON/OFF</td></tr>
+      <tr><td>PageUp / PageDown</td><td>入力先無線機のCW速度 +2 / −2 WPM</td></tr>
+      <tr><td>`</td><td>受信音声：Stereo → Focus(入力先のみ) → Mono</td></tr>
     </table>
-    <p>コールに <b>?</b> を含めてEnter (例: JA1?) で部分コール問い合わせ。コールを間違えると相手が正しいコール付きで返してきます。ログのCheck欄に正誤が出ます。</p>
-    <p><b>Check ウィンドウ</b>: Call 欄に2文字以上入れると、その文字を含む実在局（日本: 総通の局一覧、DX: master.scp）と交信済み局を一覧表示します（? は任意の1文字）。緑＝完全一致、赤＝このバンドで交信済み。クリックで Call 欄に入ります。</p>
   </div>
   <div class="foot"><button id="hClose">Close</button></div>
 </div></div>
