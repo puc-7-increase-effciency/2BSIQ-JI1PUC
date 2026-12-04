@@ -357,7 +357,7 @@ const MORSE={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:
 /* ================= callsign generator ================= */
 /* ---- DX 局: master.scp の実在コール (dxdata.js / make_dxdata.py から生成) ----
    ゾーンは cty.dat から求める (ctyZone)。米国・カナダは cty.dat に既定ゾーンしか無いのでコールの数字で決める */
-const CTY=window.CTY||{p:{},x:{}};
+const CTY=window.CTY||{p:{},x:{},e:[]};
 const DX_LIST=(window.SCP||'').split(' ').filter(Boolean);
 const DX_SET=new Set(DX_LIST);
 if(!DX_LIST.length)setTimeout(()=>alert('dxdata.js が読み込めませんでした。index.html と同じフォルダに置いてください。'),0);
@@ -371,17 +371,19 @@ function ctyBase(call){ // 移動表記を外す: W1AW/6→W6AW, W1AW/KH6→KH6,
   if(rest.length)return /^\d$/.test(rest[0])?main.replace(/\d/,rest[0]):rest[0];
   return main;
 }
-// CQ ゾーン（不明なら null）。make_dxdata.py の zone_of() と同じ規則
-function ctyZone(call){
+// [CQゾーン, 国番号]（不明なら null）。make_dxdata.py の lookup() と同じ規則。国名は CTY.e[国番号]
+function ctyLookup(call){
   if(!call)return null;
-  if(CTY.x[call]!=null)return CTY.x[call];
+  if(CTY.x[call])return CTY.x[call];
   const b=ctyBase(call);
   for(let i=b.length;i>0;i--){
-    const z=CTY.p[b.slice(0,i)];
-    if(z!=null){if(AREA_ZONE[z]){const d=b.match(/\d/); return d?AREA_ZONE[z][d[0]]:5;} return z;}
+    const v=CTY.p[b.slice(0,i)];
+    if(v){const [z,e]=v; if(AREA_ZONE[z]){const d=b.match(/\d/); return [d?AREA_ZONE[z][d[0]]:5,e];} return v;}
   }
   return null;
 }
+const ctyZone=call=>{const v=ctyLookup(call); return v?v[0]:null;};
+const ctyEnt=call=>{const v=ctyLookup(call); return v?v[1]:null;};
 const rand=(a,b)=>a+Math.random()*(b-a);
 const randi=(a,b)=>Math.floor(rand(a,b+1));
 /* ---- ALL JA: 都府県支庁ナンバー (エリア別) ---- */
@@ -428,8 +430,12 @@ const CONTESTS={
 const CT=()=>CONTESTS[S.contest]||CONTESTS.CQWW;
 function genDX(){
   // 約15%は日本の局（jacalls.js）、残りは master.scp の DX 局。ゾーンは cty.dat どおり（Exchange Guess と一致）
-  if(Math.random()<0.15)return {call:pickJA(),zone:25};
-  const call=pickA(DX_LIST);
+  // CQ WW では自分と同じ国の局とは交信できないので出さない（My Call の国を cty.dat で判定）
+  // 日本の一覧の局も国とゾーンは cty.dat で決める（JD1 小笠原は日本とは別の国・ゾーン27）
+  const my=ctyEnt(S.myCall), ok=c=>my==null||ctyEnt(c)!==my;
+  if(Math.random()<0.15){const c=pickJA(); if(ok(c))return {call:c,zone:ctyZone(c)};} // 自分が日本なら（JD1以外）ここでは出ない
+  let call;
+  for(let i=0;i<100;i++){call=pickA(DX_LIST); if(ok(call))break;}
   return {call,zone:ctyZone(call)};
 }
 
