@@ -1120,14 +1120,24 @@ function fkey(r,n){
   }
   if(wipeAfter)wipe(r);
 }
+// 窓に入ったときにどの欄から打つか（その無線機の状況で決める）
+//  ナンバーを送って相手のナンバー待ち・ナンバーを打ちかけ → ナンバー欄 / それ以外（空・コール打ちかけ） → Call 欄
+function fieldFor(o){
+  const c=clean(o.f.call.value);
+  if(c&&(o.exchSentFor!==null||o.f.zone.value))return o.f.zone;
+  return o.f.call;
+}
 function esm(r){
   const call=clean(r.f.call.value), zOk=CT().valid(r.f.zone.value.trim());
   if(!call){fkey(r,1);return;}
   if(call.includes('?')){sendMsg(r,{tpl:CALLMARK,text:call,kind:'HISCALL',hisCall:call});return;}
   const exch=()=>{
-    r.exchSentFor=call; r.lastField=r.f.zone; r.f.zone.focus();
+    r.exchSentFor=call; r.lastField=r.f.zone; // この窓に戻ってきたらナンバー欄から
     const tpl=tplOf(S.fkeys[4].text+' '+S.fkeys[1].text);
     sendMsg(r,{tpl,text:tplText(tpl,r),kind:'EXCH',hisCall:call});
+    // Alt CQ (2BSIQ) 中は、コール+ナンバーを送ったらもう片方の無線機の窓へ移る
+    if(altCQ){const o=radios[1-r.idx]; o.lastField=fieldFor(o); setFocus(o);}
+    else r.f.zone.focus();
   };
   if(r.exchSentFor===null){exch();return;}
   if(zOk){
