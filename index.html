@@ -46,6 +46,14 @@ select,input[type=text],input[type=number]{font:12px var(--font);background:var(
 .mainbar .sep{width:1px;height:18px;background:#4a4a50}
 .mainbar .kv{display:flex;gap:4px;align-items:center}
 .mainbar b.big{font:bold 15px var(--mono);color:#fff}
+/* 言語メニュー（Language ボタンを押すと開く） */
+.langwrap{position:relative;display:inline-flex}
+.langmenu{display:none;position:absolute;top:calc(100% + 2px);left:0;z-index:60;min-width:120px;padding:3px 0;background:var(--win);border:1px solid var(--border);box-shadow:0 4px 16px rgba(0,0,0,.6)}
+.langmenu.open{display:block}
+.langmenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:4px 10px 4px 24px;position:relative;color:var(--menu-fg)}
+.langmenu button:hover:not(:disabled){background:var(--menu-hov);border:0}
+.langmenu button.cur{color:#fff}
+.langmenu button.cur::before{content:"\2714";position:absolute;left:8px;color:var(--ok)}
 .muted{color:var(--muted)}
 #bStart{font-weight:bold;min-width:84px}
 #bStart.run{background:#5a1c1c;border-color:#e03030}
@@ -194,19 +202,20 @@ table.peak td.rate{font-weight:bold;color:#fff}
     <div class="titlebar"><span class="ttl">2BSIQ Trainer - <span id="tMy"></span> - <span id="tContest"></span> CW (Practice)</span><span class="wb"><i>&#8211;</i><i>&#9744;</i><i>&#10005;</i></span></div>
     <div class="menubar">
       <button id="bStart">&#9654; Start</button>
-      <button id="bResult" title="直前の練習の結果を見る" disabled>&#128202; Result</button>
-      <button id="bMute" title="自局サイドトーンのミュート (Alt+M)">&#128266; Sidetone</button>
-      <button id="bAlt" title="R1/R2 交互CQ (Alt+Q)">&#8644; Alt CQ</button>
+      <button id="bResult" title="直前の練習の結果を見る" data-en-title="Show the results of the last session" disabled>&#128202; Result</button>
+      <button id="bMute" title="自局サイドトーンのミュート (Alt+M)" data-en-title="Mute your own sidetone (Alt+M)">&#128266; Sidetone</button>
+      <button id="bAlt" title="R1/R2 交互CQ (Alt+Q)" data-en-title="Alternate CQ on R1/R2 (Alt+Q)">&#8644; Alt CQ</button>
       <button id="bSettings">Config…</button>
+      <span class="langwrap"><button id="bLang" title="表示言語 / Language" aria-haspopup="menu" aria-expanded="false">&#127760; Language &#9662;</button><div class="langmenu" id="langMenu" role="menu"><button type="button" role="menuitemradio" data-lang="ja" lang="ja">日本語</button><button type="button" role="menuitemradio" data-lang="en" lang="en">English</button></div></span>
       <button id="bHelp">Help</button>
       <span class="sep"></span>
       <span class="kv">Contest <select id="contestSel"></select></span>
       <span class="sep"></span>
-      <span class="kv" title="同時に呼んでくる最大局数">Pile max <select id="pileSel"></select></span>
+      <span class="kv" title="同時に呼んでくる最大局数" data-en-title="Maximum number of stations calling at once">Pile max <select id="pileSel"></select></span>
       <span class="sep"></span>
       <span class="kv">Time left <b class="big" id="tLeft">--:--</b></span>
       <span class="sep"></span>
-      <span class="kv">Audio <b id="audMode">Stereo</b> <span class="muted">(` で切替)</span></span>
+      <span class="kv">Audio <b id="audMode">Stereo</b> <span class="muted" data-en="(` to toggle)">(` で切替)</span></span>
     </div>
   </div>
 
@@ -239,10 +248,10 @@ table.peak td.rate{font-weight:bold;color:#fff}
 <div class="win pop" id="fkPop">
   <div class="titlebar"><span class="ttl" id="fkPopTtl">F1</span></div>
   <div class="body"><div class="form">
-    <label>表示名</label><ascii-field id="fk-label" nocase maxlength="16"></ascii-field>
-    <label>送信内容</label><ascii-field id="fk-text" maxlength="80"></ascii-field>
-    <label>動作</label><select id="fk-kind"></select>
-    <div class="hint full">マクロ: <code>{MYCALL}</code> 自局 / <code>{HISCALL}</code> Call欄 / <code>{EXCH}</code> 自局ナンバー(コンテストに応じて Zone または 都府県支庁No+電力) / <code>{WIPE}</code> 送信後に入力欄クリア<br>
+    <label data-en="Label">表示名</label><ascii-field id="fk-label" nocase maxlength="16"></ascii-field>
+    <label data-en="Message">送信内容</label><ascii-field id="fk-text" maxlength="80"></ascii-field>
+    <label data-en="Action">動作</label><select id="fk-kind"></select>
+    <div class="hint full" data-en="Macros: <code>{MYCALL}</code> my call / <code>{HISCALL}</code> Call field / <code>{EXCH}</code> my exchange (Zone or Pref/District No.+Power, depending on the contest) / <code>{WIPE}</code> clear the entry after sending<br>Speed: <code>&amp;lt;JI1PUC&amp;gt; TEST</code> → +2 WPM inside the brackets / <code>&amp;gt;TU&amp;lt;</code> → −2 WPM inside (<code>&amp;lt;&amp;lt; &amp;gt;&amp;gt;</code> for +4; full-width ＜＞ also work)<br>&quot;Action&quot; decides how the other station reacts.">マクロ: <code>{MYCALL}</code> 自局 / <code>{HISCALL}</code> Call欄 / <code>{EXCH}</code> 自局ナンバー(コンテストに応じて Zone または 都府県支庁No+電力) / <code>{WIPE}</code> 送信後に入力欄クリア<br>
     速度: <code>&lt;JI1PUC&gt; TEST</code> → 囲んだ中だけ +2 WPM / <code>&gt;TU&lt;</code> → 囲んだ中だけ −2 WPM（<code>&lt;&lt; &gt;&gt;</code> で +4。全角＜＞も可）<br>「動作」は相手局がどう反応するかを決めます。</div>
   </div></div>
   <div class="foot"><button id="fkDef">Default</button><span style="flex:1"></span><button id="fkSend">Send</button><button id="fkCancel">Cancel</button><button id="fkOk">OK</button></div>
@@ -253,52 +262,52 @@ table.peak td.rate{font-weight:bold;color:#fff}
   <div class="titlebar"><span class="ttl">Configurer</span></div>
   <div class="body"><div class="form">
     <label>My Call</label><ascii-field id="s-mycall" allow="A-Z0-9/" maxlength="12"></ascii-field>
-    <label>コンテスト</label><select id="s-contest"></select>
+    <label data-en="Contest">コンテスト</label><select id="s-contest"></select>
     <label>My CQ Zone (CQ WW)</label><input type="number" id="s-myzone" min="1" max="40">
-    <label>My 都府県支庁No (ALL JA)</label><ascii-field id="s-jano" allow="0-9" maxlength="3"></ascii-field>
-    <label>My 空中線電力 (ALL JA)</label><select id="s-pwr"><option value="P">P (5W以下)</option><option value="L">L (10W以下)</option><option value="M">M (100W以下)</option><option value="H">H (100W超)</option></select>
-    <label>&lt; &gt; / &gt; &lt; の速度変化 (±WPM)</label><input type="number" id="s-step" min="1" max="20">
-    <label>CW速度 R1 / R2 (WPM)</label><span style="display:flex;gap:6px"><input type="number" id="s-w1" min="10" max="60"><input type="number" id="s-w2" min="10" max="60"></span>
-    <fieldset class="full sd"><legend>相手局のCW速度（何％の局をどの速度にするか）</legend>
-      <table class="dist"><thead><tr><th>割合 %</th><th>速度の決め方</th><th>値</th><th>R1 / R2 での速度</th><th></th></tr></thead><tbody id="s-dist"></tbody></table>
-      <div class="distfoot"><button id="sDistAdd" type="button">＋ 行を追加</button><span class="hint" id="sDistSum"></span></div>
+    <label data-en="My Pref/District No. (ALL JA)">My 都府県支庁No (ALL JA)</label><ascii-field id="s-jano" allow="0-9" maxlength="3"></ascii-field>
+    <label data-en="My power (ALL JA)">My 空中線電力 (ALL JA)</label><select id="s-pwr"><option value="P" data-en="P (5 W or less)">P (5W以下)</option><option value="L" data-en="L (10 W or less)">L (10W以下)</option><option value="M" data-en="M (100 W or less)">M (100W以下)</option><option value="H" data-en="H (over 100 W)">H (100W超)</option></select>
+    <label data-en="Speed change for &amp;lt; &amp;gt; / &amp;gt; &amp;lt; (±WPM)">&lt; &gt; / &gt; &lt; の速度変化 (±WPM)</label><input type="number" id="s-step" min="1" max="20">
+    <label data-en="CW speed R1 / R2 (WPM)">CW速度 R1 / R2 (WPM)</label><span style="display:flex;gap:6px"><input type="number" id="s-w1" min="10" max="60"><input type="number" id="s-w2" min="10" max="60"></span>
+    <fieldset class="full sd"><legend data-en="Caller CW speeds (what % of stations send at which speed)">相手局のCW速度（何％の局をどの速度にするか）</legend>
+      <table class="dist"><thead><tr><th data-en="Share %">割合 %</th><th data-en="Speed rule">速度の決め方</th><th data-en="Value">値</th><th data-en="Speed on R1 / R2">R1 / R2 での速度</th><th></th></tr></thead><tbody id="s-dist"></tbody></table>
+      <div class="distfoot"><button id="sDistAdd" type="button" data-en="+ Add row">＋ 行を追加</button><span class="hint" id="sDistSum"></span></div>
     </fieldset>
-    <label>パイル時の最小周波数間隔 (Hz)</label><input type="number" id="s-sep" min="0" max="300" step="5">
-    <label>練習時間 (分)</label><input type="number" id="s-dur" min="1" max="240">
-    <label>パイルの最大局数</label><input type="number" id="s-pile" min="1" max="10">
-    <label>呼ばれ具合 (1CQあたり平均局数)</label><input type="number" id="s-act" min="0.2" max="5" step="0.1">
-    <label>Alt CQ 送信間隔 (ms)</label><input type="number" id="s-gap" min="0" max="3000" step="50">
-    <label>Alt CQ 再CQ待ち (秒)<br><span class="hint">片方が交信中で交代できない時、空いている側でCQを繰り返すまでの時間</span></label><input type="number" id="s-rep" min="0.5" max="10" step="0.1">
-    <label>送信終了でその窓へ入力を移す</label><span><input type="checkbox" id="s-follow"></span>
-    <label>ノイズ R1</label><input type="range" id="s-n1" min="0" max="1" step="0.05">
-    <label>ノイズ R2</label><input type="range" id="s-n2" min="0" max="1" step="0.05">
-    <label>受信ピッチ R1 / R2 (Hz)</label><span style="display:flex;gap:6px"><input type="number" id="s-p1" min="300" max="1000" step="10"><input type="number" id="s-p2" min="300" max="1000" step="10"></span>
-    <label>CWフィルター幅 R1 / R2 (Hz)</label><span style="display:flex;gap:6px"><input type="number" id="s-b1" min="50" max="2400" step="50"><input type="number" id="s-b2" min="50" max="2400" step="50"></span>
-    <label>受信信号の音量</label><input type="range" id="s-sig" min="0.2" max="2" step="0.05">
-    <label>サイドトーン音量</label><input type="range" id="s-side" min="0" max="1" step="0.05">
-    <label>マスター音量</label><input type="range" id="s-vol" min="0" max="1" step="0.05">
-    <div class="hint full">F1〜F12の送信内容は、各ボタンを右クリックして編集します。</div>
+    <label data-en="Min. frequency spacing in pileups (Hz)">パイル時の最小周波数間隔 (Hz)</label><input type="number" id="s-sep" min="0" max="300" step="5">
+    <label data-en="Session length (min)">練習時間 (分)</label><input type="number" id="s-dur" min="1" max="240">
+    <label data-en="Max stations in a pileup">パイルの最大局数</label><input type="number" id="s-pile" min="1" max="10">
+    <label data-en="Activity (avg. callers per CQ)">呼ばれ具合 (1CQあたり平均局数)</label><input type="number" id="s-act" min="0.2" max="5" step="0.1">
+    <label data-en="Alt CQ gap (ms)">Alt CQ 送信間隔 (ms)</label><input type="number" id="s-gap" min="0" max="3000" step="50">
+    <label data-en="Alt CQ repeat wait (s)<br><span class=&quot;hint&quot;>When one radio is busy in a QSO and cannot alternate, how long before the free radio repeats its CQ</span>">Alt CQ 再CQ待ち (秒)<br><span class="hint">片方が交信中で交代できない時、空いている側でCQを繰り返すまでの時間</span></label><input type="number" id="s-rep" min="0.5" max="10" step="0.1">
+    <label data-en="Move input to the radio that just finished sending">送信終了でその窓へ入力を移す</label><span><input type="checkbox" id="s-follow"></span>
+    <label data-en="Noise R1">ノイズ R1</label><input type="range" id="s-n1" min="0" max="1" step="0.05">
+    <label data-en="Noise R2">ノイズ R2</label><input type="range" id="s-n2" min="0" max="1" step="0.05">
+    <label data-en="RX pitch R1 / R2 (Hz)">受信ピッチ R1 / R2 (Hz)</label><span style="display:flex;gap:6px"><input type="number" id="s-p1" min="300" max="1000" step="10"><input type="number" id="s-p2" min="300" max="1000" step="10"></span>
+    <label data-en="CW filter width R1 / R2 (Hz)">CWフィルター幅 R1 / R2 (Hz)</label><span style="display:flex;gap:6px"><input type="number" id="s-b1" min="50" max="2400" step="50"><input type="number" id="s-b2" min="50" max="2400" step="50"></span>
+    <label data-en="Received signal level">受信信号の音量</label><input type="range" id="s-sig" min="0.2" max="2" step="0.05">
+    <label data-en="Sidetone volume">サイドトーン音量</label><input type="range" id="s-side" min="0" max="1" step="0.05">
+    <label data-en="Master volume">マスター音量</label><input type="range" id="s-vol" min="0" max="1" step="0.05">
+    <div class="hint full" data-en="To edit the F1–F12 messages, right-click each button.">F1〜F12の送信内容は、各ボタンを右クリックして編集します。</div>
   </div></div>
   <div class="foot"><button id="sDefault">Default</button><span style="flex:1"></span><button id="sCancel">Cancel</button><button id="sOk">OK</button></div>
 </div></div>
 
 <!-- Help -->
 <div class="mbg" id="mHelp"><div class="win dlg">
-  <div class="titlebar"><span class="ttl">Help - 操作方法</span></div>
+  <div class="titlebar"><span class="ttl" data-en="Help - Keys">Help - 操作方法</span></div>
   <div class="body help">
     <table>
-      <tr><td>F1〜F12</td><td>メッセージ送出 (Macは fn+F、または Option+1〜0)。右クリックで内容を編集</td></tr>
-      <tr><td>Enter</td><td>ESM：Call空→CQ / Call入力済→コール+ナンバー / ナンバー入力済→TU送出してログ</td></tr>
-      <tr><td>Ctrl+Enter</td><td>送信せずにログ</td></tr>
-      <tr><td>Esc</td><td>送信停止(待機中も破棄)</td></tr>
-      <tr><td>Space / Tab</td><td>Call ⇔ ナンバー欄 の移動</td></tr>
-      <tr><td>Alt+W</td><td>Wipe(入力欄クリア)</td></tr>
-      <tr><td>= / ¥ / Pause</td><td>入力先の無線機を切替</td></tr>
-      <tr><td>Alt+← / Alt+→</td><td>入力先を R1 / R2 へ</td></tr>
-      <tr><td>Alt+Q</td><td>Alt CQ (交互CQ) ON/OFF</td></tr>
-      <tr><td>Alt+M</td><td>サイドトーン ミュート ON/OFF</td></tr>
-      <tr><td>PageUp / PageDown</td><td>入力先無線機のCW速度 +2 / −2 WPM</td></tr>
-      <tr><td>`</td><td>受信音声：Stereo → Focus(入力先のみ) → Mono</td></tr>
+      <tr><td>F1〜F12</td><td data-en="Send a message (on a Mac: fn+F, or Option+1–0). Right-click to edit">メッセージ送出 (Macは fn+F、または Option+1〜0)。右クリックで内容を編集</td></tr>
+      <tr><td>Enter</td><td data-en="ESM: empty Call → CQ / Call entered → his call + exchange / exchange entered → send TU and log">ESM：Call空→CQ / Call入力済→コール+ナンバー / ナンバー入力済→TU送出してログ</td></tr>
+      <tr><td>Ctrl+Enter</td><td data-en="Log without sending">送信せずにログ</td></tr>
+      <tr><td>Esc</td><td data-en="Stop sending (also discards queued messages)">送信停止(待機中も破棄)</td></tr>
+      <tr><td>Space / Tab</td><td data-en="Move between Call ⇔ exchange field">Call ⇔ ナンバー欄 の移動</td></tr>
+      <tr><td>Alt+W</td><td data-en="Wipe (clear the entry)">Wipe(入力欄クリア)</td></tr>
+      <tr><td>= / ¥ / Pause</td><td data-en="Switch the radio you are typing into">入力先の無線機を切替</td></tr>
+      <tr><td>Alt+← / Alt+→</td><td data-en="Type into R1 / R2">入力先を R1 / R2 へ</td></tr>
+      <tr><td>Alt+Q</td><td data-en="Alt CQ (alternating CQ) ON/OFF">Alt CQ (交互CQ) ON/OFF</td></tr>
+      <tr><td>Alt+M</td><td data-en="Sidetone mute ON/OFF">サイドトーン ミュート ON/OFF</td></tr>
+      <tr><td>PageUp / PageDown</td><td data-en="CW speed of the focused radio +2 / −2 WPM">入力先無線機のCW速度 +2 / −2 WPM</td></tr>
+      <tr><td>`</td><td data-en="RX audio: Stereo → Focus (focused radio only) → Mono">受信音声：Stereo → Focus(入力先のみ) → Mono</td></tr>
     </table>
   </div>
   <div class="foot"><button id="hClose">Close</button></div>
@@ -308,7 +317,7 @@ table.peak td.rate{font-weight:bold;color:#fff}
 <div class="mbg" id="mResult"><div class="win dlg">
   <div class="titlebar"><span class="ttl">Session Result</span></div>
   <div class="body"><table class="result" id="resTbl"></table>
-    <div class="res-h">Peak Rate（各時間で最もQSOが多かった区間）</div><table class="peak" id="resPeak"></table>
+    <div class="res-h" data-en="Peak Rate (best interval for each window)">Peak Rate（各時間で最もQSOが多かった区間）</div><table class="peak" id="resPeak"></table>
     <div class="res-h">Session</div><div class="schart" id="resChart"></div>
   </div>
   <div class="foot"><button id="rClose">OK</button></div>
@@ -318,11 +327,34 @@ table.peak td.rate{font-weight:bold;color:#fff}
 <script src="dxdata.js"></script>
 <script>
 'use strict';
+/* ================= 表示言語（日本語 / English） =================
+   HTML の固定文は data-en（中身）/ data-en-title（ツールチップ）に英語を書き、日本語は元のまま。
+   JS で作る文は T('日本語','English')。選んだ言語は localStorage に保存。
+   初回は ?lang=en|ja → ブラウザの言語（日本語以外なら英語）の順で決める */
+const LKEY='bsiq-trainer.lang';
+let LANG=(()=>{
+  const q=new URLSearchParams(location.search).get('lang'); if(q==='ja'||q==='en')return q;
+  try{const v=localStorage.getItem(LKEY); if(v==='ja'||v==='en')return v;}catch(_){}
+  return (navigator.languages||[navigator.language||'']).some(l=>/^ja\b/i.test(l))?'ja':'en';
+})();
+const T=(ja,en)=>LANG==='en'?en:ja;
+function applyLangStatic(){
+  document.documentElement.lang=LANG;
+  document.querySelectorAll('[data-en]').forEach(e=>{
+    if(e.dataset.ja===undefined)e.dataset.ja=e.innerHTML;
+    e.innerHTML=LANG==='en'?e.dataset.en:e.dataset.ja;
+  });
+  document.querySelectorAll('[data-en-title]').forEach(e=>{
+    if(e.dataset.jaTitle===undefined)e.dataset.jaTitle=e.title;
+    e.title=LANG==='en'?e.dataset.enTitle:e.dataset.jaTitle;
+  });
+  document.querySelectorAll('#langMenu [data-lang]').forEach(b=>{const on=b.dataset.lang===LANG; b.classList.toggle('cur',on); b.setAttribute('aria-checked',String(on));});
+}
 /* ================= constants & settings ================= */
 const BANDS={'160m':1825,'80m':3525,'40m':7025,'20m':14025,'15m':21025,'10m':28025};
-const KIND_OPTS=[['CQ','CQ / 自局コール（新しい局が呼ぶ）'],['EXCH','ナンバー送出（相手がナンバーを返す）'],['TU','TU（QSO終了→次の局が呼ぶ）'],
-  ['HISCALL','相手コールのみ（相手がコールを返す）'],['QM','? （コール再送を要求）'],['AGN','AGN? / ZN?（ナンバー再送を要求）'],
-  ['B4','QSO B4（相手は去る）'],['OTHER','その他（相手は反応しない）']];
+const KIND_OPTS=[['CQ','CQ / 自局コール（新しい局が呼ぶ）','CQ / my call (new stations call)'],['EXCH','ナンバー送出（相手がナンバーを返す）','Send exchange (station sends its exchange)'],['TU','TU（QSO終了→次の局が呼ぶ）','TU (end QSO → next station calls)'],
+  ['HISCALL','相手コールのみ（相手がコールを返す）','His call only (station repeats its call)'],['QM','? （コール再送を要求）','? (ask for the call again)'],['AGN','AGN? / ZN?（ナンバー再送を要求）','AGN? / ZN? (ask for the exchange again)'],
+  ['B4','QSO B4（相手は去る）','QSO B4 (station leaves)'],['OTHER','その他（相手は反応しない）','Other (no reaction)']];
 const DEF_FKEYS=[
   {label:'Cq',text:'{MYCALL} TEST',kind:'CQ'},{label:'Exch',text:'5NN {EXCH}',kind:'EXCH'},{label:'Tu',text:'TU {MYCALL}',kind:'TU'},
   {label:'{MYCALL}',text:'{MYCALL}',kind:'CQ'},{label:'His Call',text:'{HISCALL}',kind:'HISCALL'},{label:'QSO B4',text:'QSO B4 TU',kind:'B4'},
@@ -363,7 +395,7 @@ const MORSE={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:
 const CTY=window.CTY||{p:{},x:{},e:[]};
 const DX_LIST=(window.SCP||'').split(' ').filter(Boolean);
 const DX_SET=new Set(DX_LIST);
-if(!DX_LIST.length)setTimeout(()=>alert('dxdata.js が読み込めませんでした。index.html と同じフォルダに置いてください。'),0);
+if(!DX_LIST.length)setTimeout(()=>alert(T('dxdata.js が読み込めませんでした。index.html と同じフォルダに置いてください。','Could not load dxdata.js. Put it in the same folder as index.html.')),0);
 const AREA_ZONE={U:{1:5,2:5,3:5,4:5,6:3,7:3,0:4,5:4,8:4,9:4},C:{1:5,2:2,3:4,4:4,5:4,6:4,7:3,8:1,9:5,0:5}};
 const CTY_SKIP=new Set(['P','M','MM','AM','QRP','A','B','LH','R','J']);
 function ctyBase(call){ // 移動表記を外す: W1AW/6→W6AW, W1AW/KH6→KH6, JI1PUC/P→JI1PUC
@@ -401,7 +433,7 @@ function pickW(list){let x=Math.random()*list.reduce((s,p)=>s+p[1],0);for(const 
    JA_LIST: 全コール、JA_MAP: コール→都府県支庁No */
 const JA_LIST=[], JA_MAP=new Map();
 for(const [no,s] of Object.entries(window.JA_DB||{}))for(const c of s.split(' ')){JA_LIST.push(c); JA_MAP.set(c,no);}
-if(!JA_LIST.length)setTimeout(()=>alert('jacalls.js が読み込めませんでした。index.html と同じフォルダに置いてください。'),0);
+if(!JA_LIST.length)setTimeout(()=>alert(T('jacalls.js が読み込めませんでした。index.html と同じフォルダに置いてください。','Could not load jacalls.js. Put it in the same folder as index.html.')),0);
 const pickJA=()=>pickA(JA_LIST);
 function genJA(){
   // ナンバーは一覧（JCCから求めた都府県支庁No）どおり。Exchange Guess と一致する。
@@ -428,7 +460,7 @@ const CONTESTS={
     clean:v=>v.toUpperCase().replace(/[^0-9PLMH]/g,'').slice(0,4),
     valid:v=>/^\d{2,3}[PLMH]$/.test(v)&&JA_NO.has(v.slice(0,-1)),
     norm:v=>v.toUpperCase(),
-    mult:x=>x.replace(/[A-Z]/g,''), multLabel:'Mults', hint:'Exch is invalid (例: 10H, 101M)'}
+    mult:x=>x.replace(/[A-Z]/g,''), multLabel:'Mults', hint:'Exch is invalid (e.g. 10H, 101M)'}
 };
 const CT=()=>CONTESTS[S.contest]||CONTESTS.CQWW;
 function genDX(){
@@ -687,14 +719,14 @@ function makeRadio(idx){
   <div class="freqrow">
     <select class="band">${Object.keys(BANDS).map(b=>`<option${b===r.band?' selected':''}>${b}</option>`).join('')}</select>
     <span class="freq"></span><span>CW</span><span class="rlabel">R${idx+1} (${idx?'Right':'Left'})</span>
-    <span class="spd" title="CW速度 (PageUp/PageDown)"><button class="dn">&#9660;</button><input type="number" class="wpm" min="10" max="60"><button class="up">&#9650;</button><span class="muted">&nbsp;WPM</span></span>
-    <span class="rxctl" title="受信ピッチ (Hz)"><span class="muted">Pitch</span><input type="number" class="pitch" min="300" max="1000" step="10"><span class="muted">Hz</span></span>
-    <span class="rxctl" title="ノイズレベル"><span class="muted">Noise</span><input type="range" class="noise" min="0" max="1" step="0.05"></span>
-    <span class="rxctl" title="CWフィルター幅 (Hz)"><span class="muted">BW</span><select class="bw">${BW_OPTS.map(v=>`<option value="${v}">${v}</option>`).join('')}</select><span class="muted">Hz</span></span>
+    <span class="spd" title="CW速度 (PageUp/PageDown)" data-en-title="CW speed (PageUp/PageDown)"><button class="dn">&#9660;</button><input type="number" class="wpm" min="10" max="60"><button class="up">&#9650;</button><span class="muted">&nbsp;WPM</span></span>
+    <span class="rxctl" title="受信ピッチ (Hz)" data-en-title="RX pitch (Hz)"><span class="muted">Pitch</span><input type="number" class="pitch" min="300" max="1000" step="10"><span class="muted">Hz</span></span>
+    <span class="rxctl" title="ノイズレベル" data-en-title="Noise level"><span class="muted">Noise</span><input type="range" class="noise" min="0" max="1" step="0.05"></span>
+    <span class="rxctl" title="CWフィルター幅 (Hz)" data-en-title="CW filter width (Hz)"><span class="muted">BW</span><select class="bw">${BW_OPTS.map(v=>`<option value="${v}">${v}</option>`).join('')}</select><span class="muted">Hz</span></span>
     <span class="spacer"></span><span class="ind rx">RX</span><span class="ind tx">TX</span>
   </div>
   <div class="fields">
-    <div class="fld fcall"><label>Call</label><ascii-field class="f-call" allow="A-Z0-9/?" maxlength="13"></ascii-field><span class="chkmark" title="Check に一致（実在局）">&#10004;</span></div>
+    <div class="fld fcall"><label>Call</label><ascii-field class="f-call" allow="A-Z0-9/?" maxlength="13"></ascii-field><span class="chkmark" title="Check に一致（実在局）" data-en-title="Matches Check (a real station)">&#10004;</span></div>
     <div class="fld fsnt"><label>Snt</label><input class="f-snt" value="599" tabindex="-1" readonly></div>
     <div class="fld frcv"><label>Rcv</label><input class="f-rcv" value="599" tabindex="-1" readonly></div>
     <div class="fld fzone"><label>Zone</label><ascii-field class="f-zone" allow="A-Z0-9" maxlength="4"></ascii-field></div>
@@ -753,7 +785,7 @@ function updFkeys(){
   radios.forEach(r=>r.el.querySelectorAll('.fkeys button').forEach(b=>{
     const n=+b.dataset.fk, k=S.fkeys[n-1];
     b.textContent='F'+n+' '+fkLabel(n);
-    b.title=(k.text||'(空)')+'\n右クリックで編集';
+    b.title=(k.text||T('(空)','(empty)'))+'\n'+T('右クリックで編集','Right-click to edit');
   }));
 }
 function setStatus(r,t){r.el.querySelector('.st-msg').textContent=t; r.status=t; renderSo2r();}
@@ -792,11 +824,11 @@ function renderCheckOne(r){
   pane.classList.toggle('focus',r.idx===focusIdx);
   // 移動運用の「/3」などは外して検索する（JI1PUC/3 → JI1PUC）
   const q=clean(r.f.call.value).replace(/\/\d?$/,''), head=pane.querySelector('.chkhead'), box=pane.querySelector('.chklist');
-  const key=q+'|'+r.band+'|'+qsos.length+'|'+S.contest;
+  const key=q+'|'+r.band+'|'+qsos.length+'|'+S.contest+'|'+LANG;
   if(pane.dataset.key===key)return; // 前回と同じ内容なら検索し直さない
   pane.dataset.key=key;
   const tag=`<b>R${r.idx+1}</b>${r.band} · `;
-  if(q.replace(/\?/g,'').length<2){head.innerHTML=tag+'2文字以上入力'; box.innerHTML=''; return;}
+  if(q.replace(/\?/g,'').length<2){head.innerHTML=tag+T('2文字以上入力','Type 2+ characters'); box.innerHTML=''; return;}
   const worked=setOf(workedLog,r.band);
   let test;
   if(q.includes('?')){const re=new RegExp(q.replace(/\//g,'\\/').replace(/\?/g,'.')); test=c=>re.test(c);}
@@ -807,11 +839,11 @@ function renderCheckOne(r){
   for(const c of DX_LIST)if(test(c))hit.add(c);
   const rank=c=>c===q?0:c.startsWith(q)?1:2;
   const all=[...hit].sort((a,b)=>rank(a)-rank(b)||a.length-b.length||(a<b?-1:a>b?1:0));
-  head.innerHTML=tag+`${esc(q)} — ${all.length}件`;
+  head.innerHTML=tag+`${esc(q)} — `+T(`${all.length}件`,`${all.length} found`);
   box.innerHTML=all.slice(0,CHK_MAX).map(c=>{
     const cls=[c===q?'exact':'',worked.has(c)?'dupe':''].join(' ').trim(), g=guessOf(c);
-    return `<span class="${cls}" data-c="${c}" title="${g?CT().exLabel+' '+g:''}${worked.has(c)?' (交信済み)':''}">${c}</span>`;
-  }).join('')+(all.length>CHK_MAX?`<span class="more">…ほか${all.length-CHK_MAX}件</span>`:'');
+    return `<span class="${cls}" data-c="${c}" title="${g?CT().exLabel+' '+g:''}${worked.has(c)?T(' (交信済み)',' (worked)'):''}">${c}</span>`;
+  }).join('')+(all.length>CHK_MAX?`<span class="more">…${T(`ほか${all.length-CHK_MAX}件`,`and ${all.length-CHK_MAX} more`)}</span>`:'');
 }
 function fmt(t,r){return t.replace(/\{WIPE\}/g,'').replace(/\{MYCALL\}/g,S.myCall).replace(/\{HISCALL\}/g,clean(r.f.call.value)).replace(/\{(ZONE|EXCH)\}/g,CT().my()).replace(/\s+/g,' ').trim();}
 function updInd(){
@@ -824,10 +856,11 @@ function updInd(){
 
 /* ================= F-key right-click editor ================= */
 let fkEdit=null;
-$('#fk-kind').innerHTML=KIND_OPTS.map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join('');
+function fillKindOpts(){const s=$('#fk-kind'), v=s.value; s.innerHTML=KIND_OPTS.map(([k,ja,en])=>`<option value="${k}">${esc(T(ja,en))}</option>`).join(''); if(v)s.value=v;}
+fillKindOpts();
 function openFkPop(n,r,x,y){
   const k=S.fkeys[n-1]; fkEdit={n,r,orig:{...k}};
-  $('#fkPopTtl').textContent=`F${n} の送信内容`;
+  $('#fkPopTtl').textContent=T(`F${n} の送信内容`,`F${n} message`);
   $('#fk-label').value=k.label; $('#fk-text').value=k.text; $('#fk-kind').value=k.kind;
   const p=$('#fkPop'); p.classList.add('open');
   const w=p.offsetWidth,h=p.offsetHeight;
@@ -966,7 +999,7 @@ function streamMorse(r,msg,at,onDone){
   let shown='';
   function show(){
     const q=[]; for(let p=tx.pend[r.idx];p;p=p.next)q.push(p.text); // この後に送る順番待ち
-    const x='Sending: '+sent+(rest()?' ▸ '+rest():'')+(q.length?'  | 次: '+q.join(' ▸ '):'');
+    const x='Sending: '+sent+(rest()?' ▸ '+rest():'')+(q.length?'  | '+T('次','Next')+': '+q.join(' ▸ '):'');
     if(x!==shown){shown=x; setStatus(r,x);}
   }
   function finish(){
@@ -1265,15 +1298,15 @@ function stopSession(show){
   $('#bResult').disabled=false;
   renderInfo(); if(show)showResult();
 }
-function showResult(){
+function showResult(){renderResult(); openModal('#mResult');}
+function renderResult(){
   const el=Math.max(1,(Math.min(Date.now(),tEnd)-t0)/1000), ok=qsos.filter(q=>q.ok).length;
-  const rows=[['QSO数',qsos.length],['正解QSO',ok],['エラー',qsos.length-ok],
-    ['正解率',qsos.length?Math.round(ok/qsos.length*100)+'%':'-'],['平均レート',Math.round(qsos.length/el*3600)+' /h'],
+  const rows=[[T('QSO数','QSOs'),qsos.length],[T('正解QSO','Correct QSOs'),ok],[T('エラー','Errors'),qsos.length-ok],
+    [T('正解率','Accuracy'),qsos.length?Math.round(ok/qsos.length*100)+'%':'-'],[T('平均レート','Average rate'),Math.round(qsos.length/el*3600)+' /h'],
     ['R1 (Left)',qsos.filter(q=>q.radio==='R1').length],['R2 (Right)',qsos.filter(q=>q.radio==='R2').length],
-    ['経過時間',Math.floor(el/60)+':'+pad(Math.floor(el%60))]];
+    [T('経過時間','Elapsed'),Math.floor(el/60)+':'+pad(Math.floor(el%60))]];
   $('#resTbl').innerHTML=rows.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
   renderPeaks(el); renderSessionChart(el);
-  openModal('#mResult');
 }
 const mmss=s=>Math.floor(s/60)+':'+pad(Math.floor(s%60));
 /* ---- ピークレート: 各時間幅で、QSO数が最も多かった区間 ----
@@ -1284,9 +1317,9 @@ function renderPeaks(el){
     const W=w*60000; let best=0,bi=0;
     for(let i=0,j=0;i<ts.length;i++){while(j<ts.length&&ts[j]<ts[i]+W)j++; if(j-i>best){best=j-i;bi=i;}}
     const from=best?(ts[bi]-t0)/1000:0;
-    return `<tr><td>${w}分</td><td>${best}</td><td class="rate">${Math.round(best*60/w)} /h</td><td>${best?mmss(from)+' – '+mmss(Math.min(el,from+w*60)):'-'}</td></tr>`;
+    return `<tr><td>${T(w+'分',w+' min')}</td><td>${best}</td><td class="rate">${Math.round(best*60/w)} /h</td><td>${best?mmss(from)+' – '+mmss(Math.min(el,from+w*60)):'-'}</td></tr>`;
   });
-  $('#resPeak').innerHTML='<tr><th>時間</th><th>QSO</th><th>レート</th><th>区間（開始からの経過）</th></tr>'+rows.join('');
+  $('#resPeak').innerHTML=T('<tr><th>時間</th><th>QSO</th><th>レート</th><th>区間（開始からの経過）</th></tr>','<tr><th>Window</th><th>QSO</th><th>Rate</th><th>Interval (from start)</th></tr>')+rows.join('');
 }
 /* ---- セッショングラフ: 一定時間ごとのQSO数（棒）と平均（破線）。棒にマウスを乗せると詳細 ---- */
 function renderSessionChart(el){
@@ -1297,18 +1330,18 @@ function renderSessionChart(el){
   const mx=Math.max(1,...cnt), step=Math.max(1,Math.ceil(mx/4)), top=step*Math.ceil(mx/step);
   const y=v=>T+ph-v/top*ph, slot=pw/nb, gap=Math.min(2,slot*0.25), bw=Math.max(1,slot-gap);
   const avg=qsos.length/(el/bin);
-  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${bin/60}分ごとのQSO数">`;
+  let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T(bin/60+'分ごとのQSO数','QSOs per '+bin/60+' min')}">`;
   for(let v=0;v<=top;v+=step)s+=`<line class="${v?'grid':'base'}" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
   const lab=Math.max(1,Math.ceil(nb/8)); // X軸ラベルは8個程度まで
   cnt.forEach((c,i)=>{
     const x=L+i*slot+gap/2, h=c/top*ph, r=Math.min(4,bw/2,h);
     s+=`<rect class="hit" data-i="${i}" x="${L+i*slot}" y="${T}" width="${slot}" height="${ph}" fill="transparent"/>`;
     s+=h>0?`<path class="bar" d="M${x},${T+ph} V${T+ph-h+r} Q${x},${T+ph-h} ${x+r},${T+ph-h} H${x+bw-r} Q${x+bw},${T+ph-h} ${x+bw},${T+ph-h+r} V${T+ph} Z"/>`:'<path class="bar"/>';
-    if(i%lab===0)s+=`<text x="${L+i*slot}" y="${H-8}" text-anchor="start">${i*bin/60}分</text>`;
+    if(i%lab===0)s+=`<text x="${L+i*slot}" y="${H-8}" text-anchor="start">${T(i*bin/60+'分',i*bin/60+'m')}</text>`;
   });
   if(qsos.length)s+=`<line class="avg" x1="${L}" x2="${W-R}" y1="${y(avg)}" y2="${y(avg)}"/>`;
   s+='</svg>';
-  box.innerHTML=s+`<div class="cap"><span><i></i>${bin/60}分ごとのQSO数</span><span><i class="avgk"></i>平均 ${avg.toFixed(1)}</span></div><div class="stip"></div>`;
+  box.innerHTML=s+`<div class="cap"><span><i></i>${T(bin/60+'分ごとのQSO数','QSOs per '+bin/60+' min')}</span><span><i class="avgk"></i>${T('平均','Average')} ${avg.toFixed(1)}</span></div><div class="stip"></div>`;
   const tip=box.querySelector('.stip');
   box.querySelectorAll('.hit').forEach(h=>{
     const i=+h.dataset.i, bar=h.nextElementSibling;
@@ -1397,13 +1430,14 @@ function refreshAll(){
   radios.forEach(updTitle); updFkeys(); renderInfo(); renderSo2r(); renderCheck();
 }
 /* ---- 相手局速度分布の表 ---- */
-const DIST_MODES=[['pct','自分の速度の %'],['rel','自分の速度 ± WPM'],['abs','固定 WPM']];
+const DIST_MODES=[['pct','自分の速度の %','% of my speed'],['rel','自分の速度 ± WPM','my speed ± WPM'],['abs','固定 WPM','fixed WPM']];
+const distModeOpts=()=>DIST_MODES.map(([v,ja,en])=>`<option value="${v}">${T(ja,en)}</option>`).join('');
 function renderDist(rows){
   $('#s-dist').innerHTML=rows.map(()=>`<tr>
     <td><input type="number" class="d-w" min="0" max="100" step="5"></td>
-    <td><select class="d-m">${DIST_MODES.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></td>
+    <td><select class="d-m">${distModeOpts()}</select></td>
     <td><input type="number" class="d-v"></td><td class="ex"></td>
-    <td><button type="button" class="d-del" title="削除">&#10005;</button></td></tr>`).join('');
+    <td><button type="button" class="d-del" title="${T('削除','Delete')}">&#10005;</button></td></tr>`).join('');
   [...$('#s-dist').rows].forEach((tr,i)=>{
     tr.querySelector('.d-w').value=rows[i].w; tr.querySelector('.d-m').value=rows[i].mode; tr.querySelector('.d-v').value=rows[i].v;
   });
@@ -1419,7 +1453,7 @@ function updDist(){
     const x=rows[i];
     tr.querySelector('.ex').textContent=isFinite(x.v)?`${distWpm(x,w1)} / ${distWpm(x,w2)} wpm`:'-';
   });
-  const el=$('#sDistSum'); el.textContent=`合計 ${sum}%`+(sum!==100?'（合計が100でなくても比率として扱います）':'');
+  const el=$('#sDistSum'); el.textContent=T(`合計 ${sum}%`,`Total ${sum}%`)+(sum!==100?T('（合計が100でなくても比率として扱います）',' (treated as ratios even if not 100)'):'');
   el.classList.toggle('bad',sum<=0);
 }
 $('#s-dist').addEventListener('input',updDist);
@@ -1437,6 +1471,26 @@ $('#sDefault').onclick=()=>fillSettings(clone(DEF));
 $('#sCancel').onclick=closeModal;
 $('#sOk').onclick=()=>{applySettings();closeModal();};
 $('#bHelp').onclick=()=>openModal('#mHelp');
+// 言語の切り替え: 固定文を入れ替え、JS で作った表示も作り直す
+function applyLang(){
+  applyLangStatic(); fillKindOpts(); updFkeys(); renderCheck();
+  if(fkEdit)$('#fkPopTtl').textContent=T(`F${fkEdit.n} の送信内容`,`F${fkEdit.n} message`);
+  $('#s-dist').querySelectorAll('.d-m').forEach(s=>{const v=s.value; s.innerHTML=distModeOpts(); s.value=v;});
+  $('#s-dist').querySelectorAll('.d-del').forEach(b=>b.title=T('削除','Delete'));
+  updDist();
+  if(t0&&$('#mResult').classList.contains('open'))renderResult();
+}
+// Language ボタンでメニューを開き、日本語 / English を選ぶ。外側クリックか Esc で閉じる
+const langMenuOpen=()=>$('#langMenu').classList.contains('open');
+function showLangMenu(open){$('#langMenu').classList.toggle('open',open); $('#bLang').setAttribute('aria-expanded',String(open));}
+$('#bLang').onclick=()=>showLangMenu(!langMenuOpen());
+$('#langMenu').onclick=e=>{
+  const b=e.target.closest('[data-lang]'); if(!b)return;
+  showLangMenu(false);
+  if(b.dataset.lang!==LANG){LANG=b.dataset.lang; try{localStorage.setItem(LKEY,LANG);}catch(_){} applyLang();}
+  (radios[focusIdx].lastField||radios[focusIdx].f.call).focus();
+};
+document.addEventListener('mousedown',e=>{if(langMenuOpen()&&!e.target.closest('.langwrap'))showLangMenu(false);});
 $('#hClose').onclick=closeModal; $('#rClose').onclick=closeModal;
 $('#bStart').onclick=()=>{running?stopSession(true):startSession(); radios[focusIdx].f.call.focus();};
 $('#bMute').onclick=toggleMute;
@@ -1466,6 +1520,7 @@ document.addEventListener('keydown',e=>{
     return;
   }
   if(ime)return; // 日本語入力の変換確定Enterなどは無視
+  if(langMenuOpen()&&e.key==='Escape'){e.preventDefault(); showLangMenu(false); return;}
   if(fkEdit){
     if(e.key==='Escape'){e.preventDefault();closeFkPop();}
     else if(e.key==='Enter'&&e.target.tagName!=='SELECT'){e.preventDefault();saveFkPop();closeFkPop();}
@@ -1496,7 +1551,7 @@ document.addEventListener('keydown',e=>{
   if(k.length===1&&!e.metaKey&&!e.ctrlKey&&!(ae&&/INPUT|SELECT|ASCII-FIELD/.test(ae.tagName)))(r.lastField||r.f.call).focus();
 });
 
-refreshAll(); applySide(); updAltBtn(); setFocus(radios[0]);
+refreshAll(); applySide(); updAltBtn(); applyLang(); setFocus(radios[0]);
 </script>
 </body>
 </html>
