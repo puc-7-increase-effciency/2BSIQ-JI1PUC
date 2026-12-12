@@ -581,12 +581,14 @@ let ac=null,master=null;
 const BW8_Q=[0.5098,0.6013,0.9000,2.5629];
 // ホワイトノイズ。ループの継ぎ目や繰り返しが耳につかないよう長め(約7.3秒)にする
 function noiseBuf(){const n=Math.round(ac.sampleRate*7.3),b=ac.createBuffer(1,n,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=Math.random()*2-1;return b;}
+const masterGain=()=>S.volume*0.4; // 音量0.9のとき強い1局で約 -7dBFS、強い4局が重なっても +3dB 程度（リミッターが軽く効くだけ）
 function ensureAudio(){
   if(!ac){
     ac=new (window.AudioContext||window.webkitAudioContext)();
-    // 音量を上げても割れないようにリミッターを通す
-    const lim=ac.createDynamicsCompressor(); lim.threshold.value=-8; lim.knee.value=6; lim.ratio.value=12; lim.attack.value=0.002; lim.release.value=0.15;
-    master=ac.createGain(); master.gain.value=S.volume*2; master.connect(lim); lim.connect(ac.destination);
+    // 音割れ対策: master で余裕を持たせて 0dBFS より十分下で鳴らし、リミッターは重なった瞬間だけ効く保険にする。
+    // （以前は master=音量×2 で常に10〜20dB圧縮しており、速いアタックがCWの波形を歪ませていた）
+    const lim=ac.createDynamicsCompressor(); lim.threshold.value=-3; lim.knee.value=0; lim.ratio.value=20; lim.attack.value=0.005; lim.release.value=0.25;
+    master=ac.createGain(); master.gain.value=masterGain(); master.connect(lim); lim.connect(ac.destination);
     radios.forEach(initRadioAudio); applyAudio();
   }
   if(ac.state==='suspended')ac.resume();
@@ -1408,7 +1410,7 @@ function applySettings(){
   S.pitch=[num('#s-p1',600,300,1000),num('#s-p2',650,300,1000)]; S.sidetone=num('#s-side',.35,0,1); S.volume=num('#s-vol',.8,0,1);
   S.bw=[num('#s-b1',250,50,2400),num('#s-b2',250,50,2400)]; S.sigLevel=num('#s-sig',1,0.2,2);
   saveSettings(); refreshAll();
-  if(ac){master.gain.value=S.volume*2; radios.forEach(r=>{r.a.sig.gain.value=S.sigLevel; applyRxFilter(r);});}
+  if(ac){master.gain.value=masterGain(); radios.forEach(r=>{r.a.sig.gain.value=S.sigLevel; applyRxFilter(r);});}
   radios.forEach(r=>setRx(r,NaN,NaN)); applySide();
 }
 function setContest(id){
