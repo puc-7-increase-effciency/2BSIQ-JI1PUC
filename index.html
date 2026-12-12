@@ -1326,17 +1326,17 @@ function renderSessionChart(el){
   const box=$('#resChart'), bin=el<=1800?60:el<=7200?300:600, nb=Math.max(1,Math.ceil(el/bin));
   const cnt=new Array(nb).fill(0);
   for(const q of qsos){const i=Math.min(nb-1,Math.floor((q.ts-t0)/1000/bin)); if(i>=0)cnt[i]++;}
-  const W=560,H=190,L=34,R=8,T=10,B=24,pw=W-L-R,ph=H-T-B;
+  const W=560,H=190,L=34,R=8,PT=10,B=24,pw=W-L-R,ph=H-PT-B;
   const mx=Math.max(1,...cnt), step=Math.max(1,Math.ceil(mx/4)), top=step*Math.ceil(mx/step);
-  const y=v=>T+ph-v/top*ph, slot=pw/nb, gap=Math.min(2,slot*0.25), bw=Math.max(1,slot-gap);
+  const y=v=>PT+ph-v/top*ph, slot=pw/nb, gap=Math.min(2,slot*0.25), bw=Math.max(1,slot-gap);
   const avg=qsos.length/(el/bin);
   let s=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${T(bin/60+'分ごとのQSO数','QSOs per '+bin/60+' min')}">`;
   for(let v=0;v<=top;v+=step)s+=`<line class="${v?'grid':'base'}" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
   const lab=Math.max(1,Math.ceil(nb/8)); // X軸ラベルは8個程度まで
   cnt.forEach((c,i)=>{
     const x=L+i*slot+gap/2, h=c/top*ph, r=Math.min(4,bw/2,h);
-    s+=`<rect class="hit" data-i="${i}" x="${L+i*slot}" y="${T}" width="${slot}" height="${ph}" fill="transparent"/>`;
-    s+=h>0?`<path class="bar" d="M${x},${T+ph} V${T+ph-h+r} Q${x},${T+ph-h} ${x+r},${T+ph-h} H${x+bw-r} Q${x+bw},${T+ph-h} ${x+bw},${T+ph-h+r} V${T+ph} Z"/>`:'<path class="bar"/>';
+    s+=`<rect class="hit" data-i="${i}" x="${L+i*slot}" y="${PT}" width="${slot}" height="${ph}" fill="transparent"/>`;
+    s+=h>0?`<path class="bar" d="M${x},${PT+ph} V${PT+ph-h+r} Q${x},${PT+ph-h} ${x+r},${PT+ph-h} H${x+bw-r} Q${x+bw},${PT+ph-h} ${x+bw},${PT+ph-h+r} V${PT+ph} Z"/>`:'<path class="bar"/>';
     if(i%lab===0)s+=`<text x="${L+i*slot}" y="${H-8}" text-anchor="start">${T(i*bin/60+'分',i*bin/60+'m')}</text>`;
   });
   if(qsos.length)s+=`<line class="avg" x1="${L}" x2="${W-R}" y1="${y(avg)}" y2="${y(avg)}"/>`;
